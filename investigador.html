@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investigador Digital — Centro de Operaciones</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#080c10;--panel:#0d1520;--border:#1a2940;--green:#00ff88;--cyan:#00d4ff;--red:#ff4444;--orange:#ff8800;--yellow:#ffcc00;--text:#c9d1d9;--dim:#6e7681;--font:'Courier New',monospace}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.12) 2px,rgba(0,0,0,.12) 4px);pointer-events:none;z-index:9999}
+
+/* ── screen base ── */
+.screen,.flex-screen{display:none}
+.screen.active{display:block}
+.flex-screen{flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px 20px}
+.flex-screen.active{display:flex}
+#screen-game.active{display:flex;flex-direction:column;min-height:100vh}
+#screen-results.active{display:flex;flex-direction:column;align-items:center;padding:40px 20px}
+
+/* ── animations ── */
+@keyframes fadeIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+@keyframes clueIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+@keyframes stampDrop{from{opacity:0;transform:scale(1.3) rotate(8deg)}to{opacity:1;transform:none}}
+
+/* ── header ── */
+.game-header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 20px;display:flex;align-items:center;gap:16px;flex-shrink:0}
+.gh-logo{color:var(--cyan);font-size:15px;font-weight:bold;letter-spacing:3px}
+.gh-day{background:rgba(0,212,255,.12);border:1px solid var(--cyan);color:var(--cyan);padding:2px 10px;font-size:11px}
+.gh-case{color:var(--dim);font-size:11px}
+.gh-score{margin-left:auto;color:var(--green);font-size:13px}
+.gh-streak{color:var(--yellow);font-size:12px}
+
+/* ── tutorial ── */
+.tut-card{background:var(--panel);border:1px solid var(--cyan);max-width:680px;width:100%;padding:28px}
+.tut-dots{display:flex;gap:8px;margin-bottom:18px}
+.tut-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .3s}
+.tut-dot.active{background:var(--cyan)}.tut-dot.done{background:var(--green)}
+.tut-title{color:var(--cyan);font-size:18px;letter-spacing:2px;margin-bottom:4px}
+.tut-sub{color:var(--dim);font-size:11px;margin-bottom:20px}
+.tut-body{line-height:1.7;margin-bottom:18px}
+.tut-body h3{color:var(--green);margin-bottom:10px}
+.tut-body p{margin-bottom:8px}
+.verdict-table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}
+.verdict-table th{background:rgba(0,212,255,.1);color:var(--cyan);padding:6px 8px;text-align:left;border:1px solid var(--border)}
+.verdict-table td{padding:6px 8px;border:1px solid var(--border);vertical-align:top}
+.verdict-table tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+.tut-demo{background:rgba(0,0,0,.35);border:1px dashed var(--border);padding:16px;margin:12px 0}
+.tut-doc{font-size:13px;line-height:1.9;color:#ddd}
+.tut-ct{background:rgba(255,68,68,.1);border-bottom:2px solid var(--red);cursor:pointer;padding:1px 3px;transition:background .2s}
+.tut-ct:hover{background:rgba(255,68,68,.28)}.tut-ct.found{background:rgba(255,68,68,.35);opacity:.7}
+.tut-status{background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.3);padding:10px 12px;font-size:12px;margin-top:10px}
+.tut-prog-wrap{height:3px;background:rgba(255,255,255,.1);margin-top:8px}
+.tut-prog{height:3px;background:var(--cyan);transition:width .3s;width:0%}
+.tut-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.btn-tut{background:transparent;border:1px solid var(--cyan);color:var(--cyan);padding:8px 20px;cursor:pointer;font-family:var(--font);font-size:12px;letter-spacing:1px;transition:all .2s}
+.btn-tut:hover:not(:disabled){background:rgba(0,212,255,.1)}.btn-tut:disabled{opacity:.3;cursor:not-allowed}
+.btn-tut.go{border-color:var(--green);color:var(--green)}.btn-tut.go:hover{background:rgba(0,255,136,.1)}
+
+/* ── day intro ── */
+.day-card{background:var(--panel);border:2px solid var(--cyan);max-width:560px;width:100%;padding:32px;text-align:center;animation:fadeIn .5s ease}
+.day-big{font-size:56px;color:var(--cyan);opacity:.22;font-weight:bold;letter-spacing:8px}
+.day-title{font-size:24px;color:var(--green);letter-spacing:4px;margin-bottom:16px}
+.day-brief{background:rgba(0,0,0,.4);border-left:3px solid var(--cyan);padding:14px 16px;text-align:left;margin:16px 0;line-height:1.7;font-size:13px}
+.day-info{color:var(--dim);font-size:12px;margin:12px 0}
+.btn-startday{background:var(--green);color:#000;border:none;padding:12px 32px;font-family:var(--font);font-size:14px;font-weight:bold;cursor:pointer;letter-spacing:2px;margin-top:14px;transition:transform .1s}
+.btn-startday:hover{transform:scale(1.03)}.btn-startday:active{transform:scale(.97)}
+
+/* ── game body ── */
+.game-body{display:grid;grid-template-columns:1fr 310px;flex:1;overflow:hidden}
+
+/* doc panel */
+.doc-panel{border-right:1px solid var(--border);padding:20px;overflow-y:auto}
+.doc-meta{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.badge-id{background:rgba(0,212,255,.1);border:1px solid var(--cyan);color:var(--cyan);font-size:10px;padding:2px 8px}
+.badge-type{background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--dim);font-size:10px;padding:2px 8px}
+.doc-hint{color:var(--dim);font-size:11px;margin-bottom:14px}
+
+/* ── email mock ── */
+.doc-email{background:#fff;color:#222;border-radius:4px;overflow:hidden;max-width:520px;font-family:Arial,sans-serif;font-size:14px;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+.email-hdr{background:#f5f5f5;border-bottom:1px solid #ddd;padding:9px 14px;font-size:12px;color:#555;line-height:1.75}
+.email-hdr strong{color:#222}
+.email-subj{padding:8px 14px;border-bottom:1px solid #eee;font-weight:bold;font-size:14px;background:#fff}
+.email-body{padding:16px;line-height:1.65}
+.email-body p{margin-bottom:8px}
+.email-btn{display:inline-block;background:#0066cc;color:#fff;padding:9px 18px;border-radius:4px;text-decoration:none;font-size:13px;margin:6px 0}
+
+/* ── SMS mock ── */
+.doc-sms{background:#1c1c1e;border-radius:16px;max-width:300px;padding:18px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#fff;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+.sms-from{color:#8e8e93;font-size:11px;margin-bottom:10px;text-align:center}
+.sms-bubble{background:#2c2c2e;border-radius:18px 18px 18px 4px;padding:10px 14px;font-size:14px;line-height:1.5}
+.sms-time{color:#636366;font-size:10px;margin-top:6px;text-align:center}
+
+/* ── WhatsApp mock ── */
+.doc-whatsapp{background:#0b141a;border-radius:10px;max-width:360px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+.wa-hdr{background:#1f2c34;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.wa-avatar{width:36px;height:36px;border-radius:50%;background:#2a3942;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.wa-name{color:#e9edef;font-size:14px;font-weight:500}
+.wa-status{color:#8696a0;font-size:11px}
+.wa-chat{padding:10px 14px;background:#0b141a;display:flex;flex-direction:column;gap:6px}
+.wa-row{display:flex;flex-direction:column}
+.wa-row.recv{align-items:flex-start}
+.wa-row.sent{align-items:flex-end}
+.wa-bubble{padding:7px 12px;font-size:13px;line-height:1.55;color:#e9edef;max-width:88%;border-radius:8px}
+.wa-row.recv .wa-bubble{background:#1f2c34;border-radius:0 8px 8px 8px}
+.wa-row.sent .wa-bubble{background:#005c4b;border-radius:8px 8px 0 8px}
+.wa-time{color:#8696a0;font-size:10px;margin-top:2px}
+.wa-row.sent .wa-time{text-align:right}
+
+/* ── browser mock ── */
+.doc-browser{background:#fff;border-radius:8px;overflow:hidden;max-width:520px;box-shadow:0 4px 24px rgba(0,0,0,.6);font-family:Arial,sans-serif}
+.browser-bar{background:#e8eaed;padding:7px 10px;display:flex;align-items:center;gap:8px}
+.bdots span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px}
+.dot-r{background:#ff5f57}.dot-y{background:#ffbd2e}.dot-g{background:#28c840}
+.browser-url{flex:1;background:#fff;border:1px solid #dadce0;border-radius:20px;padding:3px 12px;font-size:12px;color:#333;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.browser-content{padding:20px;color:#222;font-size:14px;line-height:1.65}
+.browser-content h3{margin-bottom:10px}
+.login-form{background:#f8f9fa;border:1px solid #ddd;border-radius:8px;padding:18px;max-width:280px}
+.login-form input{display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #ccc;border-radius:4px;font-size:13px;background:#fff}
+.login-form button{background:#4285f4;color:#fff;border:none;padding:9px 20px;border-radius:4px;cursor:default;margin-top:8px;font-size:13px;width:100%}
+
+/* ── clue targets ── */
+.clue-target{cursor:pointer;padding:1px 3px;border-bottom:2px solid;transition:all .2s;display:inline}
+.clue-target.neg{border-color:#ff4444;background:rgba(255,68,68,.1)}
+.clue-target.pos{border-color:#00cc66;background:rgba(0,204,102,.1)}
+.clue-target:hover{opacity:.8}
+.clue-target.found{opacity:.5}
+.clue-target.found::after{content:' ✓';font-size:10px}
+
+/* ── right panel ── */
+.right-panel{background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+.rp-sec{border-bottom:1px solid var(--border);padding:12px 14px}
+.rp-sec h4{color:var(--cyan);font-size:9px;letter-spacing:2px;margin-bottom:8px}
+.clue-list{display:flex;flex-direction:column;gap:5px;min-height:56px}
+.clue-item{border-left:3px solid;padding:5px 8px;font-size:11px;animation:clueIn .3s ease;background:rgba(0,0,0,.2)}
+.clue-cat{font-size:9px;opacity:.7;letter-spacing:1px;margin-bottom:2px}
+.clue-txt{color:var(--text);line-height:1.4}
+.clue-empty{color:var(--dim);font-size:11px;font-style:italic}
+.clue-count-row{font-size:11px;color:var(--dim);margin-top:5px}
+.clue-count-row span{color:var(--cyan)}
+.dt{font-size:11px;line-height:1.95}
+.dt-q{color:var(--dim)}
+.dt-y{padding-left:8px;font-weight:bold}
+.verdict-area{padding:12px 14px;flex:1;display:flex;flex-direction:column}
+.verdict-area h4{color:var(--cyan);font-size:9px;letter-spacing:2px;margin-bottom:6px}
+.verdict-lock{color:var(--dim);font-size:11px;margin-bottom:8px}
+.stamps-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stamp{border:2px solid;padding:10px 4px;text-align:center;cursor:pointer;font-family:var(--font);font-size:10px;font-weight:bold;letter-spacing:.5px;line-height:1.4;background:transparent;color:inherit;transition:all .15s}
+.stamp:disabled{opacity:.2;cursor:not-allowed}
+.stamp:not(:disabled):hover{transform:scale(1.06)}
+.stamp:not(:disabled):active{transform:scale(.95) rotate(-3deg)}
+.stamp.ph{border-color:var(--red);color:var(--red)}.stamp.ph:not(:disabled):hover{background:rgba(255,68,68,.14)}
+.stamp.en{border-color:var(--yellow);color:var(--yellow)}.stamp.en:not(:disabled):hover{background:rgba(255,204,0,.14)}
+.stamp.ma{border-color:var(--orange);color:var(--orange)}.stamp.ma:not(:disabled):hover{background:rgba(255,136,0,.14)}
+.stamp.le{border-color:var(--green);color:var(--green)}.stamp.le:not(:disabled):hover{background:rgba(0,255,136,.14)}
+
+/* ── case result overlay ── */
+#case-result{position:fixed;inset:0;background:rgba(0,0,0,.87);display:none;align-items:center;justify-content:center;z-index:300}
+#case-result.active{display:flex}
+.cres-card{background:var(--panel);border:2px solid;max-width:480px;width:90%;padding:26px;text-align:center;animation:stampDrop .4s cubic-bezier(.175,.885,.32,1.275)}
+.cres-card.ok{border-color:var(--green)}.cres-card.fail{border-color:var(--red)}
+.cres-title{font-size:15px;margin-bottom:4px}
+.cres-title.ok{color:var(--green)}.cres-title.fail{color:var(--red)}
+.cres-verdict{display:inline-block;font-size:26px;font-weight:bold;letter-spacing:3px;border:3px solid;padding:6px 18px;transform:rotate(-3deg);margin:12px 0}
+.cres-verdict.ok{color:var(--green);border-color:var(--green)}.cres-verdict.fail{color:var(--red);border-color:var(--red)}
+.cres-exp{font-size:12px;line-height:1.7;color:var(--text);background:rgba(0,0,0,.3);padding:11px;text-align:left;margin:10px 0}
+.cres-pts{font-size:13px;margin:8px 0}
+.cres-pts.plus{color:var(--green)}.cres-pts.minus{color:var(--red)}
+.btn-nextcase{background:var(--cyan);color:#000;border:none;padding:10px 26px;font-family:var(--font);font-size:13px;font-weight:bold;cursor:pointer;letter-spacing:1px;margin-top:10px;transition:transform .1s}
+.btn-nextcase:hover{transform:scale(1.03)}
+
+/* ── day end ── */
+.dayend-card{background:var(--panel);border:1px solid var(--border);max-width:460px;width:100%;padding:28px;text-align:center;animation:fadeIn .5s ease}
+.dayend-lbl{color:var(--dim);font-size:12px;letter-spacing:2px;margin-bottom:6px}
+.dayend-day{color:var(--cyan);font-size:20px;letter-spacing:3px;margin-bottom:16px}
+.dayend-stats{display:flex;gap:12px;justify-content:center;margin:14px 0}
+.ds{background:rgba(0,0,0,.3);padding:12px 18px}
+.ds .val{font-size:22px;color:var(--cyan);font-weight:bold}
+.ds .lbl{font-size:10px;color:var(--dim);letter-spacing:1px;margin-top:2px}
+.btn-nextday{background:transparent;border:1px solid var(--cyan);color:var(--cyan);padding:10px 26px;font-family:var(--font);font-size:13px;cursor:pointer;letter-spacing:1px;margin-top:14px;transition:all .2s;display:block;margin-left:auto;margin-right:auto}
+.btn-nextday:hover{background:rgba(0,212,255,.1)}
+
+/* ── final results ── */
+.res-wrap{max-width:680px;width:100%}
+.res-hdr{text-align:center;margin-bottom:24px}
+.res-hdr h2{color:var(--dim);font-size:12px;letter-spacing:3px;margin-bottom:8px}
+.res-grade{font-size:84px;font-weight:bold;line-height:1;margin:8px 0}
+.res-grade.S{color:var(--cyan);text-shadow:0 0 28px var(--cyan)}
+.res-grade.A{color:var(--green);text-shadow:0 0 18px var(--green)}
+.res-grade.B{color:#aaff88}.res-grade.C{color:var(--yellow)}.res-grade.D{color:var(--red)}
+.res-msg{color:var(--dim);font-size:13px}
+.res-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.res-stat{background:var(--panel);border:1px solid var(--border);padding:14px;text-align:center}
+.rs-val{font-size:24px;color:var(--cyan);font-weight:bold}
+.rs-lbl{font-size:10px;color:var(--dim);margin-top:3px;letter-spacing:1px}
+.res-bd{margin:18px 0}
+.res-bd h3{color:var(--cyan);font-size:10px;letter-spacing:2px;margin-bottom:10px}
+.rb-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-left:3px solid;margin-bottom:5px;background:var(--panel);font-size:12px}
+.rb-item.ok{border-color:var(--green)}.rb-item.fail{border-color:var(--red)}
+.rb-id{color:var(--dim);min-width:38px;font-size:11px}
+.rb-title{flex:1}
+.rb-verdict{font-size:9px;font-weight:bold;letter-spacing:1px;padding:2px 5px;border:1px solid currentColor;white-space:nowrap}
+.rb-icon{font-size:13px;margin-left:2px}
+.res-actions{display:flex;gap:10px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+.btn-again{background:var(--green);color:#000;border:none;padding:12px 26px;font-family:var(--font);font-size:13px;font-weight:bold;cursor:pointer;letter-spacing:2px}
+.btn-again:hover{opacity:.9}
+.btn-course{background:transparent;border:1px solid var(--dim);color:var(--dim);padding:12px 26px;font-family:var(--font);font-size:13px;cursor:pointer;letter-spacing:1px;text-decoration:none;display:inline-block}
+.btn-course:hover{border-color:var(--text);color:var(--text)}
+
+@media(max-width:680px){
+  .game-body{grid-template-columns:1fr}
+  .right-panel{border-top:1px solid var(--border);max-height:400px}
+  .res-stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ TUTORIAL ══ -->
+<div id="screen-tutorial" class="flex-screen active">
+  <div class="tut-card">
+    <div class="tut-dots">
+      <div class="tut-dot active" id="td0"></div>
+      <div class="tut-dot" id="td1"></div>
+      <div class="tut-dot" id="td2"></div>
+    </div>
+    <div class="tut-title">🔍 CENTRO DE OPERACIONES</div>
+    <div class="tut-sub" id="tut-sub">PASO 1 DE 3 — TU MISIÓN</div>
+    <div class="tut-body" id="tut-body"></div>
+    <div class="tut-actions">
+      <button class="btn-tut" id="btn-tut-prev" style="display:none" onclick="tutPrev()">← Anterior</button>
+      <button class="btn-tut go" id="btn-tut-next" onclick="tutNext()">Siguiente →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DAY INTRO ══ -->
+<div id="screen-day" class="flex-screen">
+  <div class="day-card">
+    <div class="day-big" id="day-big">DÍA 1</div>
+    <div class="day-title" id="day-title">LUNES</div>
+    <div class="day-brief" id="day-brief"></div>
+    <div class="day-info" id="day-info"></div>
+    <button class="btn-startday" onclick="startDay()">COMENZAR ANÁLISIS →</button>
+  </div>
+</div>
+
+<!-- ══ MAIN GAME ══ -->
+<div id="screen-game" class="screen">
+  <div class="game-header">
+    <span class="gh-logo">🔍 INVESTIGADOR</span>
+    <span class="gh-day" id="gh-day">DÍA 1</span>
+    <span class="gh-case" id="gh-case">CASO 001</span>
+    <span class="gh-score" id="gh-score">PUNTOS: 0</span>
+    <span class="gh-streak" id="gh-streak"></span>
+  </div>
+  <div class="game-body">
+    <!-- doc -->
+    <div class="doc-panel" id="doc-panel">
+      <div class="doc-meta">
+        <span class="badge-id" id="badge-id">CASO 001</span>
+        <span class="badge-type" id="badge-type">CORREO ELECTRÓNICO</span>
+      </div>
+      <div class="doc-hint">▶ Haz clic en los elementos subrayados para marcar pistas</div>
+      <div id="doc-content"></div>
+    </div>
+    <!-- right -->
+    <div class="right-panel">
+      <div class="rp-sec">
+        <h4>PISTAS ENCONTRADAS</h4>
+        <div class="clue-list" id="clue-list"><div class="clue-empty">Ninguna pista marcada aún…</div></div>
+        <div class="clue-count-row">Marcadas: <span id="clue-count">0</span> / necesitas <span id="clue-min">2</span></div>
+      </div>
+      <div class="rp-sec">
+        <h4>ÁRBOL DE DECISIÓN</h4>
+        <div class="dt">
+          <div class="dt-q">¿Hay enlace o web falsa?</div>
+          <div class="dt-y" style="color:var(--red)">→ PHISHING</div>
+          <div class="dt-q">¿Pide dinero/datos directamente?</div>
+          <div class="dt-y" style="color:var(--yellow)">→ ENGAÑO DIRECTO</div>
+          <div class="dt-q">¿Quiere que instales algo?</div>
+          <div class="dt-y" style="color:var(--orange)">→ MALWARE</div>
+          <div class="dt-q">¿Todo parece normal?</div>
+          <div class="dt-y" style="color:var(--green)">→ LEGÍTIMO</div>
+        </div>
+      </div>
+      <div class="verdict-area">
+        <h4>EMITIR VEREDICTO</h4>
+        <div class="verdict-lock" id="verdict-lock">Marca al menos <span id="vl-min">2</span> pistas para desbloquear</div>
+        <div class="stamps-grid">
+          <button class="stamp ph" disabled onclick="applyVerdict('phishing')">🎣<br>PHISHING</button>
+          <button class="stamp en" disabled onclick="applyVerdict('engano')">⚠️<br>ENGAÑO<br>DIRECTO</button>
+          <button class="stamp ma" disabled onclick="applyVerdict('malware')">💀<br>MALWARE</button>
+          <button class="stamp le" disabled onclick="applyVerdict('legitimo')">✅<br>LEGÍTIMO</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CASE RESULT ══ -->
+<div id="case-result">
+  <div class="cres-card" id="cres-card">
+    <div class="cres-title" id="cres-title"></div>
+    <div class="cres-verdict" id="cres-verdict"></div>
+    <div class="cres-exp" id="cres-exp"></div>
+    <div class="cres-pts" id="cres-pts"></div>
+    <button class="btn-nextcase" id="btn-nextcase" onclick="nextCase()">Siguiente caso →</button>
+  </div>
+</div>
+
+<!-- ══ DAY END ══ -->
+<div id="screen-day-end" class="flex-screen">
+  <div class="dayend-card">
+    <div class="dayend-lbl">FIN DE JORNADA</div>
+    <div class="dayend-day" id="dayend-day">DÍA 1 COMPLETADO</div>
+    <div class="dayend-stats">
+      <div class="ds"><div class="val" id="de-correct">0</div><div class="lbl">CORRECTOS</div></div>
+      <div class="ds"><div class="val" id="de-pts">0</div><div class="lbl">PUNTOS HOY</div></div>
+      <div class="ds"><div class="val" id="de-streak">0</div><div class="lbl">RACHA MÁX</div></div>
+    </div>
+    <button class="btn-nextday" id="btn-nextday" onclick="goNextDay()">Siguiente jornada →</button>
+  </div>
+</div>
+
+<!-- ══ RESULTS ══ -->
+<div id="screen-results" class="screen">
+  <div class="res-wrap">
+    <div class="res-hdr">
+      <h2>INFORME FINAL DE INVESTIGACIÓN</h2>
+      <div class="res-grade" id="res-grade">A</div>
+      <div class="res-msg" id="res-msg"></div>
+    </div>
+    <div class="res-stats">
+      <div class="res-stat"><div class="rs-val" id="rs-score">0</div><div class="rs-lbl">PUNTUACIÓN</div></div>
+      <div class="res-stat"><div class="rs-val" id="rs-correct">0/18</div><div class="rs-lbl">ACIERTOS</div></div>
+      <div class="res-stat"><div class="rs-val" id="rs-streak">0</div><div class="rs-lbl">RACHA MÁX</div></div>
+    </div>
+    <div class="res-bd">
+      <h3>DESGLOSE POR CASO</h3>
+      <div id="res-bd-list"></div>
+    </div>
+    <div class="res-actions">
+      <button class="btn-again" onclick="restartGame()">JUGAR DE NUEVO</button>
+      <a class="btn-course" href="index.html">← Volver al curso</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ CASES ══════════════════════════════════════════════════════════════════
+const CASES = [
+
+// ─ DÍA 1 ──────────────────────────────────────────────────────────────────
+{id:'001',day:1,type:'CORREO ELECTRÓNICO',title:'Aviso de Correos España',
+correctVerdict:'phishing',minClues:2,
+clues:[
+  {id:'c0',cat:'DOMINIO FALSO',color:'#ff4444',txt:'El remitente usa "correos-avisos-paquete.net", no correos.es'},
+  {id:'c1',cat:'ENLACE FRAUDULENTO',color:'#ff4444',txt:'El botón lleva a "correos-pago.net", dominio falso para robar tarjeta'},
+  {id:'c2',cat:'URGENCIA ARTIFICIAL',color:'#ffaa00',txt:'Plazo de 24 h para impedir que el usuario piense con calma'},
+],
+explanation:'Correos España usa únicamente correos.es. El dominio del remitente y el del enlace son falsos: sitio clonado diseñado para capturar datos de tarjeta. Aunque el objetivo sea cobrar dinero, la trampa es el enlace → PHISHING.',
+doc:`<div class="doc-email">
+  <div class="email-hdr">
+    <strong>De:</strong> Correos España &lt;<span class="clue-target neg" data-clue="c0">avisos@correos-avisos-paquete.net</span>&gt;<br>
+    <strong>Para:</strong> usuario@gmail.com &nbsp;·&nbsp; <strong>Fecha:</strong> 23 may 2026, 09:14
+  </div>
+  <div class="email-subj">⚠️ Paquete retenido — tramitación pendiente de pago</div>
+  <div class="email-body">
+    <p>Estimado cliente,</p>
+    <p>Le comunicamos que su envío con referencia <strong>ES2926447810</strong> se encuentra retenido en nuestra oficina de distribución por no haberse abonado los gastos de tramitación.</p>
+    <p><span class="clue-target neg" data-clue="c2">Dispone de un plazo de <strong>24 horas</strong> para realizar el pago de <strong>1,20 €</strong>.</span> Transcurrido dicho plazo el paquete será devuelto al remitente sin posibilidad de recuperación.</p>
+    <p>Para proceder al pago haga clic en el siguiente botón:</p>
+    <a class="email-btn" href="#" onclick="return false"><span class="clue-target neg" data-clue="c1">Pagar 1,20 € — correos-pago.net →</span></a>
+    <p style="font-size:11px;color:#aaa;margin-top:14px">© Correos España, S.A. — correos.es</p>
+  </div>
+</div>`},
+
+{id:'002',day:1,type:'WHATSAPP',title:'Mensaje del hijo/hija',
+correctVerdict:'engano',minClues:2,
+clues:[
+  {id:'c0',cat:'NÚMERO DESCONOCIDO',color:'#ffcc00',txt:'El número no está guardado: "número nuevo" es excusa clásica'},
+  {id:'c1',cat:'PETICIÓN DE DINERO DIRECTA',color:'#ffcc00',txt:'Pide 200 € por Bizum sin ningún enlace de pago oficial'},
+  {id:'c2',cat:'URGENCIA EMOCIONAL',color:'#ffaa00',txt:'Historia de emergencia médica para impedir verificar la identidad'},
+],
+explanation:'Estafa del "familiar en apuros": suplanta la identidad de un hijo o hija por WhatsApp y solicita dinero por transferencia. No hay enlace falso — el dinero va directamente al estafador → ENGAÑO DIRECTO.',
+doc:`<div class="doc-whatsapp">
+  <div class="wa-hdr">
+    <div class="wa-avatar">👤</div>
+    <div>
+      <div class="wa-name"><span class="clue-target neg" data-clue="c0">+34 622 847 193 (desconocido)</span></div>
+      <div class="wa-status">en línea</div>
+    </div>
+  </div>
+  <div class="wa-chat">
+    <div class="wa-row recv">
+      <div class="wa-bubble">Mamá/Papá, soy yo. He tenido que cambiar de número, guárdalo. 📱</div>
+      <div class="wa-time">10:32 ✓✓</div>
+    </div>
+    <div class="wa-row recv">
+      <div class="wa-bubble">Oye... ha pasado algo. He tenido un accidente de moto esta mañana.</div>
+      <div class="wa-time">10:34 ✓✓</div>
+    </div>
+    <div class="wa-row recv">
+      <div class="wa-bubble"><span class="clue-target neg" data-clue="c2">Estoy en urgencias del Hospital La Paz. No es grave pero me piden pagar antes de que me atiendan. Necesito 200 € ahora mismo, no puedo llamar.</span> 😰</div>
+      <div class="wa-time">10:36 ✓✓</div>
+    </div>
+    <div class="wa-row recv">
+      <div class="wa-bubble"><span class="clue-target neg" data-clue="c1">Mándamelos por Bizum al 654 321 098.</span> En cuanto salga te llamo y te lo explico todo. Por favor es urgente ❤️</div>
+      <div class="wa-time">10:37 ✓✓</div>
+    </div>
+  </div>
+</div>`},
+
+{id:'003',day:1,type:'CORREO ELECTRÓNICO',title:'Alerta de seguridad de Google',
+correctVerdict:'legitimo',minClues:2,
+clues:[
+  {id:'c0',cat:'SEÑAL LEGÍTIMA',color:'#00cc66',txt:'El remitente es no-reply@accounts.google.com, dominio oficial de Google'},
+  {id:'c1',cat:'SEÑAL LEGÍTIMA',color:'#00cc66',txt:'Solo informa del acceso, no pide contraseñas ni redirecciona a ningún enlace'},
+],
+explanation:'Notificación legítima de Google. El dominio del remitente es el oficial, no solicita datos ni acciones urgentes. Es una alerta informativa estándar que Google envía para proteger al usuario.',
+doc:`<div class="doc-email">
+  <div class="email-hdr">
+    <strong>De:</strong> Google &lt;<span class="clue-target pos" data-clue="c0">no-reply@accounts.google.com</span>&gt;<br>
+    <strong>Para:</strong> usuario@gmail.com &nbsp;·&nbsp; <strong>Fecha:</strong> 23 may 2026, 11:30
+  </div>
+  <div class="email-subj">Nuevo inicio de sesión en tu cuenta de Google</div>
+  <div class="email-body">
+    <p>Hola,</p>
+    <p>Se ha detectado un nuevo inicio de sesión en tu cuenta de Google:</p>
+    <p style="background:#f5f5f5;padding:10px;border-left:3px solid #4285f4;margin:10px 0">
+      📍 <strong>Madrid, España</strong><br>
+      🖥 Chrome 124 en Windows 11<br>
+      🕐 23 de mayo de 2026, 11:28
+    </p>
+    <p><span class="clue-target pos" data-clue="c1">Si fuiste tú, no necesitas hacer nada. Si no reconoces esta actividad, revisa la seguridad de tu cuenta en myaccount.google.com.</span></p>
+    <p style="font-size:11px;color:#999;margin-top:14px">Google LLC · 1600 Amphitheatre Pkwy, Mountain View, CA 94043</p>
+  </div>
+</div>`},
+
+// ─ DÍA 2 ──────────────────────────────────────────────────────────────────
+{id:'004',day:2,type:'SMS',title:'Alerta de acceso al BBVA',
+correctVerdict:'phishing',minClues:2,
+clues:[
+  {id:'c0',cat:'DOMINIO FALSO',color:'#ff4444',txt:'"bbva-seguridad.es" no es el dominio oficial del BBVA (bbva.es)'},
+  {id:'c1',cat:'URGENCIA FALSA',color:'#ffaa00',txt:'"Acceso no autorizado" es alarma para que actúes sin pensar'},
+  {id:'c2',cat:'ENLACE SOSPECHOSO',color:'#ff4444',txt:'El link lleva a dominio distinto de bbva.es para robar credenciales'},
+],
+explanation:'El BBVA siempre usa bbva.es. El enlace lleva a "bbva-seguridad.es", dominio falso. Es una web clon para capturar tu usuario y contraseña bancaria → PHISHING.',
+doc:`<div class="doc-sms">
+  <div class="sms-from">BBVA</div>
+  <div class="sms-bubble">
+    <span class="clue-target neg" data-clue="c1">BBVA: Hemos detectado un acceso no autorizado</span> en tu cuenta desde un dispositivo desconocido. Para proteger tu dinero verifica tu identidad ahora:<br><br>
+    <span class="clue-target neg" data-clue="c0"><span class="clue-target neg" data-clue="c2">http://bbva-seguridad.es/verificar</span></span>
+  </div>
+  <div class="sms-time">Hoy, 08:47</div>
+</div>`},
+
+{id:'005',day:2,type:'CORREO ELECTRÓNICO',title:'Oferta de trabajo desde casa',
+correctVerdict:'engano',minClues:2,
+clues:[
+  {id:'c0',cat:'PAGO POR ADELANTADO',color:'#ffcc00',txt:'Exige 50 € de "inscripción" antes de empezar: clásica red flag'},
+  {id:'c1',cat:'PROMESA IRREAL',color:'#ffaa00',txt:'2.000 €/mes sin experiencia ni horario: imposible'},
+  {id:'c2',cat:'EMPRESA SIN IDENTIDAD',color:'#ffcc00',txt:'Dominio genérico, sin nombre real de empresa ni CIF'},
+],
+explanation:'Engaño directo: promesa de trabajo lucrativo que requiere un pago previo de inscripción. El "puesto" no existe; el dinero va al estafador sin enlace de phishing implicado → ENGAÑO DIRECTO.',
+doc:`<div class="doc-email">
+  <div class="email-hdr">
+    <strong>De:</strong> Empleo Online &lt;<span class="clue-target neg" data-clue="c2">rrhh@empleos-online.info</span>&gt;<br>
+    <strong>Para:</strong> usuario@gmail.com &nbsp;·&nbsp; <strong>Fecha:</strong> 24 may 2026, 08:55
+  </div>
+  <div class="email-subj">Oferta urgente: <span class="clue-target neg" data-clue="c1">gana 2.000 €/mes desde casa — sin experiencia</span></div>
+  <div class="email-body">
+    <p>¡Hola!</p>
+    <p>Hemos encontrado tu perfil y te seleccionamos para una oportunidad de trabajo en remoto. Solo necesitas 2 h diarias, sin jefes y sin horario fijo. <strong>Sueldo garantizado desde el primer mes.</strong></p>
+    <p>El proceso es sencillo: te enviamos el material de formación y en una semana estás operativo.</p>
+    <p style="background:#fff8e1;border-left:3px solid #ffc107;padding:10px;margin:10px 0;font-size:13px">
+      ⚠️ <span class="clue-target neg" data-clue="c0">Para reservar tu plaza debes abonar <strong>50 € de inscripción al material de formación</strong> por transferencia a la cuenta ES91 2100 0418 4502 0005 1332.</span>
+    </p>
+    <p>Una vez confirmado el pago te enviamos el acceso a la plataforma. No dejes escapar esta oportunidad.</p>
+  </div>
+</div>`},
+
+{id:'006',day:2,type:'CORREO ELECTRÓNICO',title:'Factura con adjunto sospechoso',
+correctVerdict:'malware',minClues:2,
+clues:[
+  {id:'c0',cat:'EXTENSIÓN EJECUTABLE',color:'#ff8800',txt:'"Factura_Marzo.pdf.exe" — doble extensión: es un .exe disfrazado de PDF'},
+  {id:'c1',cat:'REMITENTE DESCONOCIDO',color:'#ffaa00',txt:'Empresa sin relación comercial conocida con el destinatario'},
+  {id:'c2',cat:'PRESIÓN TEMPORAL',color:'#ff8800',txt:'Urgencia para abrir el adjunto hoy y evitar supuestos recargos'},
+],
+explanation:'La doble extensión .pdf.exe oculta que es un ejecutable, no un PDF. Al abrirlo se instala malware silenciosamente. Técnica clásica de distribución de troyanos por email → MALWARE.',
+doc:`<div class="doc-email">
+  <div class="email-hdr">
+    <strong>De:</strong> Contabilidad &lt;<span class="clue-target neg" data-clue="c1">facturacion@empresa-contabilidad-sl.com</span>&gt;<br>
+    <strong>Para:</strong> usuario@gmail.com &nbsp;·&nbsp; <strong>Fecha:</strong> 24 may 2026, 14:22
+  </div>
+  <div class="email-subj">URGENTE: Factura pendiente — vence hoy</div>
+  <div class="email-body">
+    <p>Estimado cliente,</p>
+    <p>Le remitimos la factura correspondiente al mes de marzo, que figura pendiente de pago en nuestro sistema. <span class="clue-target neg" data-clue="c2">Le rogamos que revise el adjunto y proceda al pago <strong>antes del cierre de hoy</strong> para evitar los recargos por demora establecidos en contrato.</span></p>
+    <p style="background:#f5f5f5;border:1px solid #ddd;padding:10px;margin:10px 0;font-size:13px">
+      📎 Adjunto: <span class="clue-target neg" data-clue="c0"><strong>Factura_Marzo_2026.pdf.exe</strong></span> (328 KB)
+    </p>
+    <p>Para cualquier consulta puede responder a este correo. Gracias por su confianza.</p>
+    <p style="font-size:11px;color:#aaa">Empresa Contabilidad S.L. — NIF: B-12345678</p>
+  </div>
+</div>`},
+
+// ─ DÍA 3 ──────────────────────────────────────────────────────────────────
+{id:'007',day:3,type:'CORREO ELECTRÓNICO',title:'Pago fallido de Netflix',
+correctVerdict:'phishing',minClues:2,
+clues:[
+  {id:'c0',cat:'DOMINIO FALSO',color:'#ff4444',txt:'"netflix-servicio.es" no es netflix.com, el único dominio oficial'},
+  {id:'c1',cat:'AMENAZA DE CANCELACIÓN',color:'#ffaa00',txt:'Amenaza de perder la cuenta para crear pánico y precipitar al usuario'},
+  {id:'c2',cat:'ENLACE DE ROBO',color:'#ff4444',txt:'El botón lleva a web clon de Netflix para capturar datos de tarjeta'},
+],
+explanation:'Netflix usa siempre netflix.com. El dominio del remitente delata el engaño. El botón dirige a una web falsa que imita el formulario de pago de Netflix para robar la tarjeta → PHISHING.',
+doc:`<div class="doc-email">
+  <div class="email-hdr">
+    <strong>De:</strong> Netflix &lt;<span class="clue-target neg" data-clue="c0">noreply@netflix-servicio.es</span>&gt;<br>
+    <strong>Para:</strong> usuario@gmail.com &nbsp;·&nbsp; <strong>Fecha:</strong> 25 may 2026, 07:03
+  </div>
+  <div class="email-subj">Tu suscripción está en riesgo — problema con tu pago</div>
+  <div class="email-body" style="background:#141414;color:#eee">
+    <p style="color:#e50914;font-size:22px;font-weight:bold;letter-spacing:-1px;margin-bottom:12px">NETFLIX</p>
+    <p>Hola, hemos tenido un problema al procesar tu último pago. Para mantener el acceso a todas las películas y series debes actualizar tu método de pago.</p>
+    <p style="background:rgba(229,9,20,.12);border:1px solid rgba(229,9,20,.3);padding:10px;margin:12px 0;font-size:13px">
+      <span class="clue-target neg" data-clue="c1">⚠️ Si no actualizas tus datos en las próximas <strong>48 horas</strong> tu cuenta quedará cancelada definitivamente.</span>
+    </p>
+    <a class="email-btn" href="#" onclick="return false" style="background:#e50914;border-radius:3px"><span class="clue-target neg" data-clue="c2">Actualizar método de pago →</span></a>
+    <p style="font-size:11px;color:#666;margin-top:14px">Netflix, Inc. — Los Gatos, CA</p>
+  </div>
+</div>`},
+
+{id:'008',day:3,type:'SMS',title:'SMS de DHL — tasa de aduana',
+correctVerdict:'phishing',minClues:2,
+clues:[
+  {id:'c0',cat:'DOMINIO FALSO',color:'#ff4444',txt:'"dhl-entrega.link" no es dhl.com — dominio falso para robar datos'},
+  {id:'c1',cat:'COBRO POR SMS',color:'#ffaa00',txt:'DHL nunca cobra tasas de aduana mediante SMS con enlace externo'},
+],
+explanation:'DHL solo usa dhl.com. El enlace "dhl-entrega.link" lleva a una web falsa que simula el proceso de pago de aduana para robar datos de tarjeta → PHISHING.',
+doc:`<div class="doc-sms">
+  <div class="sms-from">DHL Express</div>
+  <div class="sms-bubble">
+    DHL: Tu paquete #JD014600123456 está retenido en la oficina de aduanas. <span class="clue-target neg" data-clue="c1">Para continuar la entrega debes abonar las tasas de aduana (2,65 €).</span> Hazlo antes del 27/05 o el paquete será devuelto:<br><br>
+    <span class="clue-target neg" data-clue="c0">https://dhl-entrega.link/pay/JD014</span>
+  </div>
+  <div class="sms-time">Hoy, 13:20</div>
+</div>`},
+
+{id:'009',day:3,type:'CORREO ELECTRÓNICO',title:'Confirmación de pedido Amazon',
+correctVerdict:'legitimo',minClues:2,
+clues:[
+  {id:'c0',cat:'SEÑAL LEGÍTIMA',color:'#00cc66',txt:'El remitente es auto-confirm@amazon.es — dominio oficial de Amazon España'},
+  {id:'c1',cat:'SEÑAL LEGÍTIMA',color:'#00cc66',txt:'Incluye número de pedido específico y no pide ninguna acción urgente'},
+],
+explanation:'Confirmación de envío legítima de Amazon. El dominio es el oficial, contiene número de pedido real y no solicita clics urgentes ni datos personales → LEGÍTIMO.',
+doc:`<div class="doc-email">
+  <div class="email-hdr">
+    <strong>De:</strong> Amazon &lt;<span class="clue-target pos" data-clue="c0">auto-confirm@amazon.es</span>&gt;<br>
+    <strong>Para:</strong> usuario@gmail.com &nbsp;·&nbsp; <strong>Fecha:</strong> 25 may 2026, 15:48
+  </div>
+  <div class="email-subj">Tu pedido ha sido enviado 📦</div>
+  <div class="email-body">
+    <p>Hola,</p>
+    <p>Tu pedido <span class="clue-target pos" data-clue="c1"><strong>#114-5691823-7742601</strong></span> ha salido de nuestro almacén y está en camino.</p>
+    <p style="background:#f5f5f5;padding:10px;margin:10px 0;font-size:13px">
+      📦 <strong>Sony WH-1000XM5 Auriculares</strong><br>
+      🚚 Entrega estimada: <strong>mañana, 26 de mayo</strong><br>
+      📍 Dirección de entrega: Calle Mayor 12, Madrid
+    </p>
+    <p>Puedes seguir el estado de tu envío desde tu cuenta en amazon.es → Mis pedidos.</p>
+    <p style="font-size:11px;color:#999;margin-top:14px">Amazon EU S.à r.l. · 38 avenue John F. Kennedy, L-1855 Luxembourg</p>
+  </div>
+</div>`},
+
+{id:'010',day:3,type:'WHATSAPP',title:'Premio de iPhone por WhatsApp',
+correctVerdict:'engano',minClues:2,
+clues:[
+  {id:'c0',cat:'PETICIÓN DE DINERO DIRECTA',color:'#ffcc00',txt:'Pide 15 € por Bizum — los premios reales no requieren pago previo'},
+  {id:'c1',cat:'ORIGEN DESCONOCIDO',color:'#ffaa00',txt:'Número desconocido, sin concurso al que hayas participado'},
+  {id:'c2',cat:'PRESIÓN TEMPORAL',color:'#ffcc00',txt:'Solo 2 horas para reclamar: impide verificar la veracidad del premio'},
+],
+explanation:'Engaño directo: nadie entrega un iPhone a cambio de 15 €. Piden una transferencia sin ningún enlace de phishing; el dinero va directamente al estafador → ENGAÑO DIRECTO.',
+doc:`<div class="doc-whatsapp">
+  <div class="wa-hdr">
+    <div class="wa-avatar">🎁</div>
+    <div>
+      <div class="wa-name"><span class="clue-target neg" data-clue="c1">+34 691 005 447 (desconocido)</span></div>
+      <div class="wa-status">Sorteos España Oficial</div>
+    </div>
+  </div>
+  <div class="wa-chat">
+    <div class="wa-row recv">
+      <div class="wa-bubble">🎉 ¡Felicidades! Tu número de teléfono ha sido seleccionado como ganador en nuestro sorteo mensual de mayo.</div>
+      <div class="wa-time">12:10 ✓✓</div>
+    </div>
+    <div class="wa-row recv">
+      <div class="wa-bubble">Premio asignado: <strong>iPhone 15 Pro 256 GB</strong> en color titanio negro, valorado en 1.299 €. 📱✨</div>
+      <div class="wa-time">12:11 ✓✓</div>
+    </div>
+    <div class="wa-row recv">
+      <div class="wa-bubble"><span class="clue-target neg" data-clue="c0">Para gestionar el envío a domicilio solo tienes que cubrir los gastos de tramitación: <strong>15 € por Bizum al 654 321 098</strong>.</span></div>
+      <div class="wa-time">12:12 ✓✓</div>
+    </div>
+    <div class="wa-row recv">
+      <div class="wa-bubble"><span class="clue-target neg" data-clue="c2">⏰ Tienes exactamente <strong>2 horas</strong> para reclamar tu premio. Si no respondemos en ese tiempo el iPhone se asigna al siguiente ganador.</span></div>
+      <div class="wa-time">12:12 ✓✓</div>
+    </div>
+  </div>
+</div>`},
+
+// ─ DÍA 4 ──────────────────────────────────────────────────────────────────
+{id:'011',day:4,type:'CORREO ELECTRÓNICO',title:'Soporte técnico de Microsoft',
+correctVerdict:'malware',minClues:2,
+clues:[
+  {id:'c0',cat:'DOMINIO FALSO',color:'#ff8800',txt:'"microsoft-helpdesk.com" no es microsoft.com ni support.microsoft.com'},
+  {id:'c1',cat:'SOLICITUD DE INSTALACIÓN',color:'#ff8800',txt:'Pide instalar software de acceso remoto — esto da control total del PC'},
+  {id:'c2',cat:'CONTACTO NO SOLICITADO',color:'#ffaa00',txt:'Microsoft nunca contacta proactivamente alertando de virus en tu equipo'},
+],
+explanation:'Microsoft no detecta virus en ordenadores de terceros ni contacta sin que lo pidas. El software de "limpieza" instalaría un troyano de acceso remoto que permitiría al atacante controlar el equipo → MALWARE.',
+doc:`<div class="doc-email">
+  <div class="email-hdr">
+    <strong>De:</strong> Microsoft Support &lt;<span class="clue-target neg" data-clue="c0">support@microsoft-helpdesk.com</span>&gt;<br>
+    <strong>Para:</strong> usuario@gmail.com &nbsp;·&nbsp; <strong>Fecha:</strong> 26 may 2026, 10:15
+  </div>
+  <div class="email-subj">⚠️ ALERTA DE SEGURIDAD: Virus detectado en tu equipo</div>
+  <div class="email-body">
+    <p>Estimado usuario de Windows,</p>
+    <p><span class="clue-target neg" data-clue="c2">Nuestros servidores han detectado <strong>3 virus críticos</strong> en tu ordenador que podrían estar comprometiendo tus contraseñas y archivos bancarios en este momento.</span></p>
+    <p>Para eliminar la amenaza de forma segura necesitamos acceso remoto temporal a tu equipo. Por favor <span class="clue-target neg" data-clue="c1">descarga e instala nuestra herramienta certificada <strong>MicrosoftSecurityFix.exe</strong></span> y un técnico especializado te guiará en tiempo real.</p>
+    <a class="email-btn" href="#" onclick="return false">Descargar herramienta de limpieza →</a>
+    <p style="font-size:11px;color:#aaa;margin-top:12px">Microsoft Corporation · One Microsoft Way, Redmond, WA 98052</p>
+  </div>
+</div>`},
+
+{id:'012',day:4,type:'SMS',title:'Código OTP del banco',
+correctVerdict:'legitimo',minClues:2,
+clues:[
+  {id:'c0',cat:'SEÑAL LEGÍTIMA',color:'#00cc66',txt:'OTP para una operación concreta con importe y comercio especificados'},
+  {id:'c1',cat:'SEÑAL LEGÍTIMA',color:'#00cc66',txt:'Sin enlaces: solo código numérico y teléfono oficial del banco'},
+],
+explanation:'SMS de verificación OTP legítimo. Confirma una operación que el usuario ha iniciado. No contiene ningún enlace ni pide información adicional → LEGÍTIMO.',
+doc:`<div class="doc-sms">
+  <div class="sms-from">Bankinter</div>
+  <div class="sms-bubble">
+    Bankinter: <span class="clue-target pos" data-clue="c0">Código de verificación para la compra de <strong>45,00 €</strong> en AMAZON.ES: <strong style="font-size:18px">847 291</strong>.</span> Válido 5 min. No lo compartas con nadie.<br><br>
+    <span class="clue-target pos" data-clue="c1">Si no reconoces esta operación llama al 901 133 313. Este SMS no contiene ningún enlace.</span>
+  </div>
+  <div class="sms-time">Hoy, 16:34</div>
+</div>`},
+
+{id:'013',day:4,type:'CORREO ELECTRÓNICO',title:'Devolución Agencia Tributaria',
+correctVerdict:'phishing',minClues:2,
+clues:[
+  {id:'c0',cat:'DOMINIO FALSO',color:'#ff4444',txt:'La AEAT usa agenciatributaria.gob.es, no "agencia-tributaria-hacienda.es"'},
+  {id:'c1',cat:'ENLACE FRAUDULENTO',color:'#ff4444',txt:'El botón de "reclamar" lleva a web falsa que roba datos bancarios'},
+  {id:'c2',cat:'IMPORTE EXACTO',color:'#ffaa00',txt:'Importe específico (287,43 €) para dar credibilidad al engaño'},
+],
+explanation:'La AEAT nunca notifica devoluciones por email con enlaces. Su único dominio oficial es agenciatributaria.gob.es. El enlace lleva a una web clon que roba datos bancarios → PHISHING.',
+doc:`<div class="doc-email">
+  <div class="email-hdr">
+    <strong>De:</strong> Agencia Tributaria &lt;<span class="clue-target neg" data-clue="c0">devoluciones@agencia-tributaria-hacienda.es</span>&gt;<br>
+    <strong>Para:</strong> usuario@gmail.com &nbsp;·&nbsp; <strong>Fecha:</strong> 26 may 2026, 16:40
+  </div>
+  <div class="email-subj">Tiene una devolución de impuestos pendiente de cobro</div>
+  <div class="email-body">
+    <p>Estimado contribuyente,</p>
+    <p>Tras la revisión de su declaración del IRPF correspondiente al ejercicio fiscal 2025, hemos determinado que <span class="clue-target neg" data-clue="c2">le corresponde una devolución de <strong>287,43 €</strong></span> que figura como no reclamada en nuestro sistema.</p>
+    <p>Para tramitar la transferencia a su cuenta bancaria acceda al siguiente enlace e introduzca sus datos de verificación:</p>
+    <a class="email-btn" href="#" onclick="return false" style="background:#c00020"><span class="clue-target neg" data-clue="c1">Reclamar devolución de 287,43 € →</span></a>
+    <p style="font-size:11px;color:#aaa;margin-top:12px">Agencia Estatal de Administración Tributaria — Ministerio de Hacienda</p>
+  </div>
+</div>`},
+
+{id:'014',day:4,type:'WHATSAPP',title:'Amiga en apuros — Carolina',
+correctVerdict:'engano',minClues:2,
+clues:[
+  {id:'c0',cat:'CONTACTO RECIENTE ONLINE',color:'#ffcc00',txt:'Persona conocida hace pocas semanas por redes sociales, nunca en persona'},
+  {id:'c1',cat:'PETICIÓN DE DINERO URGENTE',color:'#ffcc00',txt:'Solicita 300 € para billete de avión — transferencia directa al estafador'},
+  {id:'c2',cat:'HISTORIA INVEROSÍMIL',color:'#ffaa00',txt:'Situación de emergencia súbita con robo de cartera y móvil simultáneos'},
+],
+explanation:'Estafa de "amiga en apuros" o romance scam. Manipulación emocional para obtener una transferencia directa. Sin enlace de phishing ni descarga → ENGAÑO DIRECTO.',
+doc:`<div class="doc-whatsapp">
+  <div class="wa-hdr">
+    <div class="wa-avatar">👩</div>
+    <div>
+      <div class="wa-name">Carolina <span class="clue-target neg" data-clue="c0">(conocida hace 3 semanas por Instagram)</span></div>
+      <div class="wa-status">en línea</div>
+    </div>
+  </div>
+  <div class="wa-chat">
+    <div class="wa-row recv">
+      <div class="wa-bubble">Hola!! Siento escribirte así tan tarde... 😔</div>
+      <div class="wa-time">22:14 ✓✓</div>
+    </div>
+    <div class="wa-row recv">
+      <div class="wa-bubble"><span class="clue-target neg" data-clue="c2">Estoy en Madrid en un viaje de trabajo y esta tarde me han robado el bolso con la cartera, el DNI y el móvil de empresa. Solo tengo este teléfono de repuesto.</span></div>
+      <div class="wa-time">22:15 ✓✓</div>
+    </div>
+    <div class="wa-row recv">
+      <div class="wa-bubble">El hotel me pide pagar por adelantado y no puedo acceder a mi banca online sin el DNI. Estoy desesperada 😰</div>
+      <div class="wa-time">22:16 ✓✓</div>
+    </div>
+    <div class="wa-row recv">
+      <div class="wa-bubble"><span class="clue-target neg" data-clue="c1">¿Podrías hacerme una transferencia de <strong>300 €</strong> para el hotel y el billete de vuelta a Sevilla? Te lo devuelvo el lunes a primera hora, lo prometo 🙏</span></div>
+      <div class="wa-time">22:17 ✓✓</div>
+    </div>
+  </div>
+</div>`},
+
+// ─ DÍA 5 ──────────────────────────────────────────────────────────────────
+{id:'015',day:5,type:'NAVEGADOR WEB',title:'Login de Google — URL sospechosa',
+correctVerdict:'phishing',minClues:2,
+clues:[
+  {id:'c0',cat:'TYPOSQUATTING',color:'#ff4444',txt:'"googIe.com" usa una I mayúscula en vez de l minúscula: es un dominio falso'},
+  {id:'c1',cat:'FORMULARIO EN SITIO FALSO',color:'#ff4444',txt:'Pide credenciales de Google en un dominio que no es google.com'},
+],
+explanation:'Typosquatting: el dominio sustituye la "l" minúscula por una "I" mayúscula, visualmente idéntica en muchas fuentes. Es una web falsa diseñada para robar cuentas de Google → PHISHING.',
+doc:`<div class="doc-browser">
+  <div class="browser-bar">
+    <div class="bdots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+    <div class="browser-url">🔒 <span class="clue-target neg" data-clue="c0">https://www.googIe.com/signin/v2/identifier</span></div>
+  </div>
+  <div class="browser-content">
+    <h3 style="color:#4285f4;font-size:22px">Google</h3>
+    <p style="color:#555;margin-bottom:16px">Inicia sesión en tu cuenta de Google</p>
+    <div class="login-form">
+      <span class="clue-target neg" data-clue="c1">
+        <input type="email" placeholder="Correo electrónico o teléfono" readonly>
+        <input type="password" placeholder="Contraseña" readonly style="margin-top:8px">
+        <button onclick="return false" style="margin-top:10px">Siguiente</button>
+      </span>
+      <p style="font-size:11px;color:#888;margin-top:8px;text-align:center">¿No es tu ordenador? Usa el modo invitado</p>
+    </div>
+  </div>
+</div>`},
+
+{id:'016',day:5,type:'SMS',title:'Notificación de movimiento bancario',
+correctVerdict:'legitimo',minClues:2,
+clues:[
+  {id:'c0',cat:'SEÑAL LEGÍTIMA',color:'#00cc66',txt:'Menciona comercio real (MERCADONA), importe exacto y saldo actualizado'},
+  {id:'c1',cat:'SEÑAL LEGÍTIMA',color:'#00cc66',txt:'Sin ningún enlace; proporciona teléfono oficial del banco para dudas'},
+],
+explanation:'Notificación bancaria legítima. Solo informa de un cargo concreto. Sin enlaces ni peticiones de acción. Incluye datos específicos de la operación → LEGÍTIMO.',
+doc:`<div class="doc-sms">
+  <div class="sms-from">CaixaBank</div>
+  <div class="sms-bubble">
+    CaixaBank: <span class="clue-target pos" data-clue="c0">Cargo de <strong>23,50 €</strong> en <strong>MERCADONA</strong> el 25/05/2026 a las 11:42 h. Saldo disponible: 1.847,32 €.</span><br><br>
+    <span class="clue-target pos" data-clue="c1">Si no reconoces este cargo llama al 900 40 40 90. Este mensaje no contiene enlaces.</span>
+  </div>
+  <div class="sms-time">Hoy, 11:43</div>
+</div>`},
+
+{id:'017',day:5,type:'CORREO ELECTRÓNICO',title:'Documento Word con macros',
+correctVerdict:'malware',minClues:2,
+clues:[
+  {id:'c0',cat:'SOLICITUD DE MACROS',color:'#ff8800',txt:'Pedir "habilitar macros" es la táctica más usada para ejecutar malware en Office'},
+  {id:'c1',cat:'PRESIÓN TEMPORAL',color:'#ffaa00',txt:'"Firmar antes del viernes" sin contexto previo: precipita la apertura'},
+  {id:'c2',cat:'REMITENTE DESCONOCIDO',color:'#ff8800',txt:'Empresa desconocida con contrato inesperado y sin relación previa'},
+],
+explanation:'Solicitar la habilitación de macros en documentos Office es un método clásico de infección. Al activarlas, se ejecuta código que instala malware en segundo plano → MALWARE.',
+doc:`<div class="doc-email">
+  <div class="email-hdr">
+    <strong>De:</strong> Dpto. Legal &lt;<span class="clue-target neg" data-clue="c2">contracts@globalservices-intl.net</span>&gt;<br>
+    <strong>Para:</strong> usuario@gmail.com &nbsp;·&nbsp; <strong>Fecha:</strong> 27 may 2026, 09:10
+  </div>
+  <div class="email-subj">URGENTE: Contrato actualizado — <span class="clue-target neg" data-clue="c1">requiere firma antes del viernes</span></div>
+  <div class="email-body">
+    <p>Estimado señor/a,</p>
+    <p>Adjunto encontrará el contrato de prestación de servicios actualizado con las nuevas condiciones acordadas. Le rogamos que lo revise y firme con la mayor brevedad posible.</p>
+    <p style="background:#f5f5f5;border:1px solid #ddd;padding:10px;margin:10px 0;font-size:13px">
+      📎 <strong>Contrato_GlobalServices_v3.docm</strong> (245 KB)
+    </p>
+    <p style="background:#fff3cd;border-left:4px solid #ffc107;padding:10px;margin:10px 0;font-size:13px">
+      ⚠️ <span class="clue-target neg" data-clue="c0"><strong>Nota importante:</strong> Este documento utiliza contenido dinámico. Para visualizarlo correctamente deberá hacer clic en <strong>"Habilitar contenido"</strong> o <strong>"Habilitar macros"</strong> cuando Word se lo solicite al abrirlo.</span>
+    </p>
+    <p>Gracias por su colaboración. Quedamos a su disposición para cualquier consulta.</p>
+  </div>
+</div>`},
+
+{id:'018',day:5,type:'CORREO ELECTRÓNICO',title:'Herencia millonaria — Dr. Okafor',
+correctVerdict:'engano',minClues:2,
+clues:[
+  {id:'c0',cat:'OFERTA IRREAL',color:'#ffcc00',txt:'Millones de euros de un desconocido fallecido: imposible y sin base legal'},
+  {id:'c1',cat:'PAGO POR ADELANTADO',color:'#ffcc00',txt:'Exige 500 $ de "tasas legales" antes de ningún ingreso: tarifa anticipada'},
+  {id:'c2',cat:'PETICIÓN DE DATOS BANCARIOS',color:'#ffcc00',txt:'Solicita datos de cuenta para "transferir los fondos" — para vaciar la tuya'},
+],
+explanation:'Estafa clásica de tarifa anticipada (advance fee fraud o "príncipe nigeriano"). Promete millones a cambio de gastos legales previos y datos bancarios. Sin enlace de phishing ni descarga → ENGAÑO DIRECTO.',
+doc:`<div class="doc-email">
+  <div class="email-hdr">
+    <strong>De:</strong> Dr. James Okafor &lt;dr.james.okafor.legal@gmail.com&gt;<br>
+    <strong>Para:</strong> usuario@gmail.com &nbsp;·&nbsp; <strong>Fecha:</strong> 27 may 2026, 22:45
+  </div>
+  <div class="email-subj">CONFIDENCIAL Y URGENTE — Herencia sin reclamar: 4.500.000 $</div>
+  <div class="email-body">
+    <p>Estimado señor/a,</p>
+    <p>Me pongo en contacto con usted de forma confidencial. Soy el abogado ejecutor del difunto Dr. Emmanuel Okafor, ciudadano nigeriano fallecido el pasado enero sin herederos directos. Entre su fortuna se incluyen <span class="clue-target neg" data-clue="c0">activos valorados en <strong>4.500.000 USD</strong> depositados en una cuenta bloqueada, y su nombre ha aparecido como posible beneficiario en la documentación.</span></p>
+    <p>Propongo el siguiente reparto: 70 % para usted, 30 % para cubrir gastos de gestión. El proceso es completamente legal y discreto.</p>
+    <p>Para iniciar la transferencia necesito que me facilite <span class="clue-target neg" data-clue="c2">su nombre completo, dirección y datos bancarios</span> y que abone <span class="clue-target neg" data-clue="c1"><strong>500 USD en concepto de tasas legales internacionales</strong></span> para desbloquear la cuenta.</p>
+    <p>Le ruego máxima discreción. God bless you.</p>
+    <p style="font-size:11px;color:#aaa;margin-top:12px">Dr. James Okafor, LLB — Lagos Bar Association Ref. #NB-2026-4471</p>
+  </div>
+</div>`},
+
+];// end CASES
+
+// ══ DAY BRIEFINGS ══════════════════════════════════════════════════════════
+const DAY_BRIEFINGS = {
+  1:{name:'LUNES',   brief:'Primera jornada en el Centro de Operaciones. Tres incidencias de dificultad inicial para calibrar tus instrumentos. Lee cada documento con atención: el diablo está en los detalles.',cases:3},
+  2:{name:'MARTES',  brief:'Los ataques se diversifican. Hoy encontrarás SMS bancarios, ofertas de trabajo falsas y archivos adjuntos peligrosos. Recuerda que la extensión de un archivo puede engañar a simple vista.',cases:3},
+  3:{name:'MIÉRCOLES',brief:'Jornada de volumen alto. Cuatro casos que incluyen por primera vez un comunicado legítimo entre los sospechosos. Analiza antes de sellar — no todo lo que parece peligroso lo es.',cases:4},
+  4:{name:'JUEVES',  brief:'Casos de dificultad elevada. Hoy el enemigo imita a organismos oficiales y usa ingeniería social avanzada. Confía en el árbol de decisión: el mecanismo es la clave.',cases:4},
+  5:{name:'VIERNES', brief:'Última jornada. Te esperan typosquatting, macros maliciosas y estafas clásicas que muchos caen. Demuestra todo lo aprendido esta semana.',cases:4},
+};
+
+// ══ STATE ══════════════════════════════════════════════════════════════════
+let state = {};
+function initState() {
+  state = { caseIndex:0, score:0, streak:0, maxStreak:0, results:[], collectedClues:[] };
+}
+
+function currentCase() { return CASES[state.caseIndex]; }
+
+// ══ SCREEN MANAGEMENT ══════════════════════════════════════════════════════
+const SCREENS = ['screen-tutorial','screen-day','screen-game','screen-day-end','screen-results'];
+function showScreen(id) {
+  SCREENS.forEach(s => document.getElementById(s).classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ══ TUTORIAL ══════════════════════════════════════════════════════════════
+let tutStep = 0;
+const TUT = [
+  { sub:'PASO 1 DE 3 — TU MISIÓN', nextOk:true,
+    html:`<h3>Bienvenido, analista</h3>
+    <p>Eres investigador de ciberseguridad en un Centro de Operaciones. Cada día te llegarán correos, SMS, WhatsApp y páginas web marcados como sospechosos.</p>
+    <p>Tu misión: <strong style="color:var(--cyan)">examinar cada documento, marcar las pistas clave y emitir el veredicto correcto</strong> con tu sello oficial.</p>
+    <p>Tienes 18 casos repartidos en 5 días. Cada veredicto correcto suma puntos. Los errores restan. Al final obtendrás una calificación de analista: de D a la élite S.</p>` },
+  { sub:'PASO 2 DE 3 — CÓMO FUNCIONA', nextOk:false,
+    html:`<h3>Marca las pistas</h3>
+    <p>Cada documento tiene <strong>elementos subrayados</strong>. Haz clic en ellos para añadirlos como pistas al panel de análisis.</p>
+    <div class="tut-demo">
+      <div class="tut-doc">
+        De: Banco Seguro &lt;<span class="tut-ct" id="tc0">avisos@banco-seguro-online.net</span>&gt;<br>
+        Asunto: Tu cuenta ha sido bloqueada — actúa ahora<br>
+        Pincha aquí: <span class="tut-ct" id="tc1">http://banco-login.net/verificar</span>
+      </div>
+      <div class="tut-status" id="tut-status">
+        <span id="tut-status-txt">👆 Haz clic en los elementos subrayados para marcar pistas…</span>
+        <div class="tut-prog-wrap"><div class="tut-prog" id="tut-prog"></div></div>
+      </div>
+    </div>
+    <p>Cuando hayas marcado suficientes pistas, los <strong>sellos de veredicto</strong> se desbloquearán en el panel derecho.</p>`,
+    init() {
+      let found = 0;
+      ['tc0','tc1'].forEach(id => {
+        document.getElementById(id).addEventListener('click', function() {
+          if (this.classList.contains('found')) return;
+          this.classList.add('found');
+          found++;
+          const pct = (found / 2) * 100;
+          document.getElementById('tut-prog').style.width = pct + '%';
+          const txt = document.getElementById('tut-status-txt');
+          if (found === 1) txt.textContent = '¡Bien! Una pista marcada. Busca la otra…';
+          if (found >= 2) {
+            txt.textContent = '✓ ¡Pistas marcadas! Los sellos de veredicto se han desbloqueado.';
+            document.getElementById('btn-tut-next').disabled = false;
+          }
+        });
+      });
+    }
+  },
+  { sub:'PASO 3 DE 3 — LOS VEREDICTOS', nextOk:true,
+    html:`<h3>Cuatro veredictos — el mecanismo es la clave</h3>
+    <table class="verdict-table">
+      <tr><th>Veredicto</th><th>Cuándo usarlo</th><th>Ejemplo</th></tr>
+      <tr><td style="color:var(--red)">🎣 PHISHING</td><td>Hay un <strong>enlace o web falsa</strong> para robar datos</td><td>Email de "Correos" con link a sitio clon</td></tr>
+      <tr><td style="color:var(--yellow)">⚠️ ENGAÑO DIRECTO</td><td>Pide <strong>dinero o datos directamente</strong>, sin enlace</td><td>WhatsApp del "hijo" pidiendo Bizum</td></tr>
+      <tr><td style="color:var(--orange)">💀 MALWARE</td><td>Quiere que <strong>instales o descargues</strong> algo</td><td>Adjunto .pdf.exe o "habilita macros"</td></tr>
+      <tr><td style="color:var(--green)">✅ LEGÍTIMO</td><td>Remitente real, sin acción urgente sospechosa</td><td>OTP del banco para una operación tuya</td></tr>
+    </table>
+    <p style="color:var(--dim);font-size:12px;margin-top:8px">Recuerda: la clave es el <strong style="color:var(--cyan)">mecanismo</strong>, no la intención. Un mensaje puede querer tu dinero y ser PHISHING (tiene enlace) o ENGAÑO DIRECTO (no lo tiene).</p>` }
+];
+
+function renderTutStep() {
+  const t = TUT[tutStep];
+  document.getElementById('tut-sub').textContent = t.sub;
+  document.getElementById('tut-body').innerHTML = t.html;
+  document.getElementById('btn-tut-prev').style.display = tutStep > 0 ? 'inline-block' : 'none';
+  const nx = document.getElementById('btn-tut-next');
+  nx.disabled = !t.nextOk;
+  nx.textContent = tutStep === TUT.length - 1 ? 'COMENZAR →' : 'Siguiente →';
+  for (let i = 0; i < 3; i++) {
+    document.getElementById('td'+i).className = 'tut-dot' + (i < tutStep ? ' done' : i === tutStep ? ' active' : '');
+  }
+  if (t.init) t.init();
+}
+
+function tutNext() {
+  if (tutStep < TUT.length - 1) { tutStep++; renderTutStep(); }
+  else { showDayIntro(1); }
+}
+function tutPrev() { if (tutStep > 0) { tutStep--; renderTutStep(); } }
+
+// ══ DAY INTRO ══════════════════════════════════════════════════════════════
+function showDayIntro(day) {
+  const b = DAY_BRIEFINGS[day];
+  document.getElementById('day-big').textContent = 'DÍA ' + day;
+  document.getElementById('day-title').textContent = b.name;
+  document.getElementById('day-brief').textContent = b.brief;
+  document.getElementById('day-info').textContent = b.cases + ' caso' + (b.cases > 1 ? 's' : '') + ' pendientes de análisis';
+  showScreen('screen-day');
+}
+
+function startDay() {
+  renderCase();
+  showScreen('screen-game');
+}
+
+// ══ RENDER CASE ════════════════════════════════════════════════════════════
+function renderCase() {
+  const c = currentCase();
+  state.collectedClues = [];
+  document.getElementById('gh-day').textContent = 'DÍA ' + c.day;
+  document.getElementById('gh-case').textContent = 'CASO ' + c.id;
+  document.getElementById('gh-score').textContent = 'PUNTOS: ' + state.score;
+  document.getElementById('gh-streak').textContent = state.streak >= 2 ? '🔥 RACHA ×' + state.streak : '';
+  document.getElementById('badge-id').textContent = 'CASO ' + c.id;
+  document.getElementById('badge-type').textContent = c.type;
+  document.getElementById('doc-content').innerHTML = c.doc;
+  renderCluePanel();
+  setStamps(false);
+  document.getElementById('verdict-lock').innerHTML = 'Marca al menos <span id="vl-min">' + c.minClues + '</span> pistas para desbloquear';
+}
+
+function renderCluePanel() {
+  const c = currentCase();
+  const list = document.getElementById('clue-list');
+  list.innerHTML = state.collectedClues.length === 0
+    ? '<div class="clue-empty">Ninguna pista marcada aún…</div>'
+    : state.collectedClues.map(cl =>
+        `<div class="clue-item" style="border-color:${cl.color}">
+          <div class="clue-cat" style="color:${cl.color}">${cl.cat}</div>
+          <div class="clue-txt">${cl.txt}</div>
+        </div>`).join('');
+  document.getElementById('clue-count').textContent = state.collectedClues.length;
+  document.getElementById('clue-min').textContent = c.minClues;
+}
+
+function setStamps(on) {
+  document.querySelectorAll('.stamp').forEach(s => s.disabled = !on);
+}
+
+// ══ CLUE CLICK (single listener set up at init) ════════════════════════════
+function handleClueClick(e) {
+  const t = e.target.closest('.clue-target');
+  if (!t || t.classList.contains('found')) return;
+  const cid = t.dataset.clue;
+  const c = currentCase();
+  const clue = c.clues.find(x => x.id === cid);
+  if (!clue || state.collectedClues.find(x => x.id === cid)) return;
+  t.classList.add('found');
+  state.collectedClues.push(clue);
+  renderCluePanel();
+  if (state.collectedClues.length >= c.minClues) {
+    setStamps(true);
+    document.getElementById('verdict-lock').textContent = '✓ Veredicto desbloqueado — ¿cuál es tu conclusión?';
+  }
+}
+
+// ══ VERDICT ════════════════════════════════════════════════════════════════
+const VL = {phishing:'PHISHING', engano:'ENGAÑO DIRECTO', malware:'MALWARE', legitimo:'LEGÍTIMO'};
+const VC = {phishing:'#ff4444', engano:'#ffcc00', malware:'#ff8800', legitimo:'#00ff88'};
+
+function applyVerdict(verdict) {
+  const c = currentCase();
+  const correct = verdict === c.correctVerdict;
+  let pts = 0;
+  if (correct) {
+    pts += 100;
+    state.streak++;
+    state.maxStreak = Math.max(state.maxStreak, state.streak);
+    if (state.streak >= 3) pts += 30;
+    if (c.clues.every(cl => state.collectedClues.find(x => x.id === cl.id))) pts += 50;
+  } else {
+    pts = -50;
+    state.streak = 0;
+  }
+  state.score = Math.max(0, state.score + pts);
+  state.results.push({caseId:c.id, title:c.title, correct, playerVerdict:verdict, correctVerdict:c.correctVerdict, pts});
+
+  const isLast = state.caseIndex >= CASES.length - 1 || CASES[state.caseIndex + 1].day !== c.day;
+  const card = document.getElementById('cres-card');
+  card.className = 'cres-card ' + (correct ? 'ok' : 'fail');
+  document.getElementById('cres-title').className = 'cres-title ' + (correct ? 'ok' : 'fail');
+  document.getElementById('cres-title').textContent = correct ? '✓ VEREDICTO CORRECTO' : '✗ VEREDICTO INCORRECTO';
+  const vd = document.getElementById('cres-verdict');
+  vd.className = 'cres-verdict ' + (correct ? 'ok' : 'fail');
+  vd.textContent = VL[c.correctVerdict];
+  document.getElementById('cres-exp').textContent = c.explanation;
+  const pe = document.getElementById('cres-pts');
+  pe.className = 'cres-pts ' + (pts >= 0 ? 'plus' : 'minus');
+  let ptsText = (pts >= 0 ? '+' : '') + pts + ' puntos';
+  if (correct && state.streak >= 3) ptsText += '  🔥 racha ×' + state.streak + ' (+30)';
+  pe.textContent = ptsText;
+  document.getElementById('btn-nextcase').textContent = state.caseIndex >= CASES.length - 1
+    ? 'Ver resultados finales →'
+    : isLast ? 'Fin del día →' : 'Siguiente caso →';
+  document.getElementById('case-result').classList.add('active');
+}
+
+// ══ NEXT CASE ══════════════════════════════════════════════════════════════
+function nextCase() {
+  document.getElementById('case-result').classList.remove('active');
+  const prevDay = CASES[state.caseIndex].day;
+  state.caseIndex++;
+  if (state.caseIndex >= CASES.length) { showFinalResults(); return; }
+  const newDay = CASES[state.caseIndex].day;
+  if (newDay !== prevDay) showDayEnd(prevDay, newDay);
+  else { renderCase(); showScreen('screen-game'); }
+}
+
+// ══ DAY END ════════════════════════════════════════════════════════════════
+function showDayEnd(prevDay, nextDay) {
+  const dayRes = state.results.filter(r => { const c = CASES.find(x => x.id === r.caseId); return c && c.day === prevDay; });
+  const correct = dayRes.filter(r => r.correct).length;
+  const pts = dayRes.reduce((a, r) => a + Math.max(0, r.pts), 0);
+  document.getElementById('dayend-day').textContent = 'DÍA ' + prevDay + ' COMPLETADO';
+  document.getElementById('de-correct').textContent = correct + '/' + dayRes.length;
+  document.getElementById('de-pts').textContent = pts;
+  document.getElementById('de-streak').textContent = state.maxStreak;
+  document.getElementById('btn-nextday').textContent = 'Jornada ' + nextDay + ': ' + DAY_BRIEFINGS[nextDay].name + ' →';
+  showScreen('screen-day-end');
+}
+
+function goNextDay() { showDayIntro(CASES[state.caseIndex].day); }
+
+// ══ FINAL RESULTS ══════════════════════════════════════════════════════════
+function showFinalResults() {
+  const correct = state.results.filter(r => r.correct).length;
+  const pct = correct / CASES.length;
+  const grade = pct >= 0.94 ? 'S' : pct >= 0.83 ? 'A' : pct >= 0.67 ? 'B' : pct >= 0.50 ? 'C' : 'D';
+  const msgs = {
+    S:'Rendimiento excepcional. Eres un analista de élite — nada se te escapa.',
+    A:'Excelente trabajo. Dominas la detección de amenazas digitales.',
+    B:'Buen resultado. Repasa los casos fallados para afianzar los puntos débiles.',
+    C:'Resultado aceptable. Necesitas más práctica con los patrones de ataque.',
+    D:'Sigue estudiando el árbol de decisión e inténtalo de nuevo.'
+  };
+  const g = document.getElementById('res-grade');
+  g.textContent = grade; g.className = 'res-grade ' + grade;
+  document.getElementById('res-msg').textContent = msgs[grade];
+  document.getElementById('rs-score').textContent = state.score;
+  document.getElementById('rs-correct').textContent = correct + '/' + CASES.length;
+  document.getElementById('rs-streak').textContent = state.maxStreak;
+  document.getElementById('res-bd-list').innerHTML = state.results.map(r => {
+    const col = VC[r.correctVerdict];
+    return `<div class="rb-item ${r.correct ? 'ok' : 'fail'}">
+      <span class="rb-id">#${r.caseId}</span>
+      <span class="rb-title">${r.title}</span>
+      <span class="rb-verdict" style="color:${col};border-color:${col}">${VL[r.correctVerdict]}</span>
+      <span class="rb-icon">${r.correct ? '✓' : '✗'}</span>
+    </div>`;
+  }).join('');
+  showScreen('screen-results');
+}
+
+// ══ RESTART ════════════════════════════════════════════════════════════════
+function restartGame() {
+  initState();
+  tutStep = 0;
+  renderTutStep();
+  showScreen('screen-tutorial');
+}
+
+// ══ INIT ═══════════════════════════════════════════════════════════════════
+initState();
+renderTutStep();
+// Single click listener — not re-added on each renderCase()
+document.getElementById('doc-panel').addEventListener('click', handleClueClick);
+</script>
+</body>
+</html>
