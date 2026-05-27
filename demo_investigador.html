@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIBEROPS — Investigador Digital [DEMO]</title>
+<style>
+:root {
+  --bg:      #080c10;
+  --bg2:     #0d1219;
+  --bg3:     #131a24;
+  --panel:   #0a1018;
+  --green:   #00ff88;
+  --cyan:    #00d4ff;
+  --red:     #ff4444;
+  --orange:  #ff8c42;
+  --yellow:  #f0c040;
+  --purple:  #c084fc;
+  --border:  #1a2a3a;
+  --text:    #c8d8e8;
+  --text2:   #5a7a8a;
+  --glow:    rgba(0,255,136,0.12);
+  --font-mono: 'Courier New', Courier, monospace;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Scanlines overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes slideInDoc {
+  from { transform: translateY(-30px) scale(0.97); opacity: 0; }
+  to   { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes slideOutDoc {
+  from { transform: translateY(0); opacity: 1; }
+  to   { transform: translateY(30px); opacity: 0; }
+}
+@keyframes stampDrop {
+  0%   { transform: scale(3) rotate(-12deg) translateY(-60px); opacity: 0; }
+  40%  { transform: scale(0.85) rotate(-12deg) translateY(0); opacity: 1; }
+  55%  { transform: scale(1.1) rotate(-12deg); }
+  70%  { transform: scale(0.95) rotate(-12deg); }
+  100% { transform: scale(1) rotate(-12deg); opacity: 1; }
+}
+@keyframes clueFloat {
+  0%   { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-40px); opacity: 0; }
+}
+@keyframes flashGreen {
+  0%,100% { background: var(--bg); }
+  30%     { background: rgba(0,255,136,0.06); }
+}
+@keyframes flashRed {
+  0%,100% { background: var(--bg); }
+  30%     { background: rgba(255,68,68,0.08); }
+}
+@keyframes glitch {
+  0%  { clip-path: inset(0 0 95% 0); transform: translate(-2px,0); }
+  10% { clip-path: inset(10% 0 80% 0); transform: translate(2px,0); }
+  20% { clip-path: inset(50% 0 30% 0); transform: translate(-2px,0); }
+  30% { clip-path: inset(80% 0 5% 0);  transform: translate(2px,0); }
+  40% { clip-path: inset(0); transform: translate(0); }
+  100%{ clip-path: inset(0); transform: translate(0); }
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+@keyframes pulse  { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.6;transform:scale(1.02)} }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+@keyframes clueIn { from{opacity:0;transform:translateX(-12px)} to{opacity:1;transform:translateX(0)} }
+@keyframes screenIn { from{opacity:0;transform:scale(.97)} to{opacity:1;transform:scale(1)} }
+@keyframes incomingPulse {
+  0%,100%{ background: rgba(0,255,136,0.08); border-color: rgba(0,255,136,0.3); }
+  50%    { background: rgba(0,255,136,0.18); border-color: rgba(0,255,136,0.7); }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ══════════════ INTRO SCREEN ══════════════ */
+#screen-intro {
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 40px 20px;
+  animation: screenIn .5s ease;
+}
+.intro-logo {
+  font-size: 56px; margin-bottom: 12px;
+}
+.intro-title {
+  font-family: var(--font-mono);
+  font-size: 32px; font-weight: 900;
+  color: var(--green);
+  letter-spacing: 6px;
+  text-shadow: 0 0 20px rgba(0,255,136,0.5);
+  margin-bottom: 4px;
+}
+.intro-sub {
+  font-family: var(--font-mono);
+  font-size: 13px; color: var(--text2); letter-spacing: 3px; margin-bottom: 40px;
+}
+.intro-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 32px 36px;
+  max-width: 560px;
+  text-align: center;
+  margin-bottom: 32px;
+}
+.intro-card h2 { font-size: 18px; margin-bottom: 14px; color: var(--cyan); }
+.intro-card p  { font-size: 14px; color: var(--text2); line-height: 1.7; margin-bottom: 10px; }
+.intro-card .tag {
+  display: inline-block;
+  background: rgba(0,212,255,0.1); color: var(--cyan);
+  font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+  padding: 3px 10px; border-radius: 4px; margin: 3px;
+}
+.btn-start {
+  background: linear-gradient(135deg, var(--green), #00aa55);
+  color: #000; border: none;
+  padding: 16px 48px; border-radius: 10px;
+  font-size: 17px; font-weight: 900; letter-spacing: 2px;
+  cursor: pointer; font-family: var(--font-mono);
+  transition: transform .15s, box-shadow .15s;
+  box-shadow: 0 0 24px rgba(0,255,136,0.3);
+}
+.btn-start:hover { transform: scale(1.04); box-shadow: 0 0 40px rgba(0,255,136,0.5); }
+.demo-badge {
+  font-size: 11px; color: var(--text2); font-family: var(--font-mono);
+  margin-top: 14px; letter-spacing: 1px;
+}
+
+/* ══════════════ TUTORIAL ══════════════ */
+#screen-tutorial {
+  display: none;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 20px 48px;
+  animation: screenIn .4s ease;
+}
+
+.tut-topbar {
+  width: 100%; max-width: 820px;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 28px;
+}
+.tut-title-bar {
+  font-family: var(--font-mono);
+  font-size: 13px; color: var(--green); letter-spacing: 2px;
+}
+.tut-steps-indicator {
+  display: flex; gap: 8px;
+}
+.tut-step-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; font-family: var(--font-mono);
+  color: var(--text2);
+  transition: all .3s;
+}
+.tut-step-dot.active { border-color: var(--cyan); color: var(--cyan); background: rgba(0,212,255,.1); }
+.tut-step-dot.done   { border-color: var(--green); color: var(--green); background: rgba(0,255,136,.1); }
+
+.tut-content {
+  width: 100%; max-width: 820px;
+  flex: 1;
+  display: flex; flex-direction: column; gap: 24px;
+}
+.tut-step { display: none; flex-direction: column; gap: 20px; animation: fadeIn .35s ease; }
+.tut-step.active { display: flex; }
+
+.tut-step-header { text-align: center; }
+.tut-step-num {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px;
+  color: var(--text2); margin-bottom: 6px;
+}
+.tut-step-title {
+  font-size: 22px; font-weight: 800;
+  color: var(--text); margin-bottom: 8px;
+}
+.tut-step-desc {
+  font-size: 14px; color: var(--text2); max-width: 560px;
+  margin: 0 auto; line-height: 1.7;
+}
+
+/* Step 1: Workspace diagram */
+.tut-workspace-diagram {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+.tut-ws-topbar {
+  background: var(--panel); border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  display: flex; gap: 24px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--text2);
+}
+.tut-ws-topbar .tut-ws-logo { color: var(--green); font-weight: 700; margin-right: 8px; }
+.tut-ws-body {
+  display: grid;
+  grid-template-columns: 180px 1fr 160px;
+  gap: 0;
+  min-height: 200px;
+}
+.tut-ws-col {
+  padding: 14px;
+  border-right: 1px solid var(--border);
+  position: relative;
+}
+.tut-ws-col:last-child { border-right: none; }
+.tut-ws-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  letter-spacing: 1px; padding: 3px 10px;
+  border-radius: 20px; margin-bottom: 10px;
+}
+.tut-ws-label.n1 { background: rgba(0,212,255,.15); color: var(--cyan); }
+.tut-ws-label.n2 { background: rgba(0,255,136,.12); color: var(--green); }
+.tut-ws-label.n3 { background: rgba(192,132,252,.12); color: var(--purple); }
+.tut-ws-text { font-size: 12px; color: var(--text2); line-height: 1.6; }
+.tut-ws-verdicts {
+  background: var(--panel); border-top: 1px solid var(--border);
+  padding: 10px 16px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.tut-ws-verdict-label {
+  font-family: var(--font-mono); font-size: 10px; color: var(--text2); letter-spacing: 1px;
+  margin-right: 4px;
+}
+.tut-mini-stamp {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  padding: 4px 10px; border-radius: 5px; border-width: 1px; border-style: solid;
+}
+.tut-mini-stamp.ph { color: var(--red);    border-color: var(--red);    background: rgba(255,68,68,.1); }
+.tut-mini-stamp.es { color: var(--orange); border-color: var(--orange); background: rgba(255,140,66,.1); }
+.tut-mini-stamp.le { color: var(--green);  border-color: var(--green);  background: rgba(0,255,136,.1); }
+.tut-mini-stamp.ma { color: var(--purple); border-color: var(--purple); background: rgba(192,132,252,.1); }
+.tut-mini-stamp.so { color: var(--yellow); border-color: var(--yellow); background: rgba(240,192,64,.1); }
+.tut-ws-verdicts-note {
+  font-size: 11px; color: var(--text2); font-family: var(--font-mono); margin-left: auto;
+}
+
+.tut-callout-list {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px; margin-top: 4px;
+}
+.tut-callout {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px;
+}
+.tut-callout-num {
+  width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; font-family: var(--font-mono);
+  margin-bottom: 8px;
+}
+.tut-callout.n1 .tut-callout-num { background: rgba(0,212,255,.15); color: var(--cyan); }
+.tut-callout.n2 .tut-callout-num { background: rgba(0,255,136,.12); color: var(--green); }
+.tut-callout.n3 .tut-callout-num { background: rgba(192,132,252,.12); color: var(--purple); }
+.tut-callout.n4 .tut-callout-num { background: rgba(240,192,64,.12); color: var(--yellow); }
+.tut-callout.n5 .tut-callout-num { background: rgba(255,140,66,.12); color: var(--orange); }
+.tut-callout h4 { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.tut-callout p  { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+/* Step 2: Practice */
+.tut-practice-wrap {
+  display: grid; grid-template-columns: 1fr 240px; gap: 16px;
+}
+.tut-practice-instructions {
+  background: rgba(0,212,255,.06);
+  border: 1px solid rgba(0,212,255,.2);
+  border-radius: 10px; padding: 16px 18px;
+  font-size: 13px; line-height: 1.7;
+  margin-bottom: 16px;
+}
+.tut-practice-instructions strong { color: var(--cyan); }
+
+.tut-practice-doc {
+  background: #101820; border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+}
+.tut-doc-header {
+  background: #0d1520; border-bottom: 1px solid var(--border);
+  padding: 14px 18px;
+}
+.tut-doc-row { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; font-size: 13px; }
+.tut-doc-lbl { font-family: var(--font-mono); font-size: 10px; color: var(--text2); min-width: 60px; }
+.tut-doc-body { padding: 16px 18px; font-size: 13px; line-height: 1.8; }
+.tut-doc-body p { margin-bottom: 8px; }
+
+@keyframes pulseClue {
+  0%,100% { background: rgba(0,212,255,0.08); border-color: rgba(0,212,255,0.3); box-shadow: none; }
+  50%     { background: rgba(0,212,255,0.2);  border-color: var(--cyan); box-shadow: 0 0 8px rgba(0,212,255,0.4); }
+}
+.tut-clue {
+  cursor: pointer;
+  border-bottom: 2px solid var(--cyan);
+  border-radius: 3px; padding: 1px 4px;
+  transition: background .15s;
+  animation: pulseClue 1.5s ease infinite;
+}
+.tut-clue:hover, .tut-clue.found {
+  animation: none;
+  background: rgba(0,255,136,0.12);
+  border-bottom-color: var(--green);
+}
+
+.tut-panel-right {
+  display: flex; flex-direction: column; gap: 12px;
+}
+.tut-mini-expediente {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px;
+  font-size: 12px;
+}
+.tut-mini-expediente h4 {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px;
+  color: var(--text2); margin-bottom: 10px;
+}
+.tut-mini-clue {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-left: 3px solid var(--cyan);
+  border-radius: 4px; padding: 6px 8px;
+  font-size: 11px; margin-bottom: 6px;
+  animation: clueIn .3s ease;
+  display: none;
+}
+.tut-mini-clue.visible { display: block; }
+.tut-mini-clue .mc { font-size: 9px; font-weight: 700; letter-spacing: 1px; color: var(--cyan); margin-bottom: 2px; }
+.tut-mini-clue .mt { color: var(--text2); }
+
+.tut-status-msg {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 14px;
+  font-size: 13px; color: var(--text2);
+  min-height: 56px;
+  transition: border-color .3s;
+}
+.tut-status-msg.ok  { border-color: var(--green); color: var(--green); }
+.tut-status-msg.hint { border-color: var(--cyan); color: var(--text2); }
+
+.tut-progress-bar-wrap {
+  background: var(--bg3); border-radius: 999px; height: 4px; overflow: hidden; margin-top: 8px;
+}
+.tut-progress-bar {
+  height: 100%; background: var(--cyan); border-radius: 999px;
+  transition: width .4s ease;
+}
+
+/* Step 3: Glossary */
+.tut-glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.verdict-card-glos {
+  background: var(--bg2);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  transition: transform .2s;
+}
+.verdict-card-glos:hover { transform: translateY(-3px); }
+.vcg-header {
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+}
+.vcg-icon { font-size: 26px; }
+.vcg-name {
+  font-family: var(--font-mono); font-size: 14px; font-weight: 900;
+  letter-spacing: 2px;
+}
+.vcg-body { padding: 14px 18px; }
+.vcg-def {
+  font-size: 13px; font-weight: 600;
+  margin-bottom: 8px;
+}
+.vcg-example {
+  font-size: 12px; color: var(--text2);
+  font-style: italic; margin-bottom: 10px; line-height: 1.5;
+}
+.vcg-signals { list-style: none; }
+.vcg-signals li {
+  font-size: 12px; color: var(--text2); padding: 3px 0 3px 14px;
+  position: relative;
+}
+.vcg-signals li::before { content: '→'; position: absolute; left: 0; }
+
+.vcg-phishing  .vcg-header { background: rgba(255,68,68,.08); }
+.vcg-phishing  .vcg-name   { color: var(--red); }
+.vcg-phishing  .vcg-signals li::before { color: var(--red); }
+
+.vcg-engano    .vcg-header { background: rgba(255,140,66,.08); }
+.vcg-engano    .vcg-name   { color: var(--orange); }
+.vcg-engano    .vcg-signals li::before { color: var(--orange); }
+
+.vcg-legitimo  .vcg-header { background: rgba(0,255,136,.08); }
+.vcg-legitimo  .vcg-name   { color: var(--green); }
+.vcg-legitimo  .vcg-signals li::before { color: var(--green); }
+
+.vcg-malware   .vcg-header { background: rgba(192,132,252,.08); }
+.vcg-malware   .vcg-name   { color: var(--purple); }
+.vcg-malware   .vcg-signals li::before { color: var(--purple); }
+
+/* ── Decision tree (tutorial + tools panel) ── */
+.decision-tree {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 4px;
+}
+.dt-title {
+  font-family: var(--font-mono);
+  font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+  color: var(--text2); text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.dt-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.dt-row {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--bg3); border-radius: 8px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--border);
+}
+.dt-row.phishing  { border-left-color: var(--red); }
+.dt-row.estafa    { border-left-color: var(--orange); }
+.dt-row.malware   { border-left-color: var(--purple); }
+.dt-row.legitimo  { border-left-color: var(--green); }
+.dt-question { flex: 1; font-size: 13px; color: var(--text2); line-height: 1.4; }
+.dt-question strong { color: var(--text); }
+.dt-arrow { color: var(--text2); font-size: 16px; flex-shrink: 0; }
+.dt-verdict {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 900;
+  letter-spacing: 1px; padding: 5px 10px; border-radius: 6px;
+  border-width: 1px; border-style: solid; white-space: nowrap; flex-shrink: 0;
+}
+.dt-verdict.ph { color: var(--red);    border-color: var(--red);    background: rgba(255,68,68,.1); }
+.dt-verdict.es { color: var(--orange); border-color: var(--orange); background: rgba(255,140,66,.1); }
+.dt-verdict.ma { color: var(--purple); border-color: var(--purple); background: rgba(192,132,252,.1); }
+.dt-verdict.le { color: var(--green);  border-color: var(--green);  background: rgba(0,255,136,.1); }
+.dt-note {
+  font-size: 12px; color: var(--text2); font-style: italic;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--border);
+}
+
+/* ── Tools panel compact tree ── */
+.tp-tree-row {
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--bg3); border-radius: 7px;
+  padding: 8px 10px; margin-bottom: 6px;
+  border-left: 3px solid var(--border);
+}
+.tp-tree-row.ph { border-left-color: var(--red); }
+.tp-tree-row.es { border-left-color: var(--orange); }
+.tp-tree-row.ma { border-left-color: var(--purple); }
+.tp-tree-row.le { border-left-color: var(--green); }
+.tp-tree-q { font-size: 11px; color: var(--text2); line-height: 1.4; }
+.tp-tree-q strong { color: var(--text); }
+.tp-tree-v {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 900;
+  letter-spacing: 0.5px; margin-top: 3px;
+}
+.tp-tree-v.ph { color: var(--red); }
+.tp-tree-v.es { color: var(--orange); }
+.tp-tree-v.ma { color: var(--purple); }
+.tp-tree-v.le { color: var(--green); }
+
+/* ── Verdict key question ── */
+.vcg-key-q {
+  font-size: 13px; font-weight: 700;
+  background: var(--bg3); border-radius: 6px;
+  padding: 7px 10px; margin-bottom: 8px;
+}
+
+/* Tutorial nav buttons */
+.tut-nav {
+  display: flex; justify-content: flex-end; gap: 10px;
+  width: 100%; max-width: 820px;
+  margin-top: 8px;
+}
+.btn-tut-skip {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text2); padding: 10px 20px; border-radius: 8px;
+  font-size: 13px; cursor: pointer;
+  font-family: var(--font-mono);
+  transition: border-color .2s;
+}
+.btn-tut-skip:hover { border-color: var(--text2); }
+.btn-tut-next {
+  background: linear-gradient(135deg, var(--cyan), #0066aa);
+  color: #fff; border: none;
+  padding: 11px 28px; border-radius: 8px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  font-family: var(--font-mono); letter-spacing: 1px;
+  transition: transform .15s, box-shadow .15s;
+}
+.btn-tut-next:hover { transform: scale(1.03); }
+.btn-tut-next:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+.btn-tut-start {
+  background: linear-gradient(135deg, var(--green), #00aa55);
+  color: #000; border: none;
+  padding: 14px 40px; border-radius: 10px;
+  font-size: 16px; font-weight: 900; cursor: pointer;
+  font-family: var(--font-mono); letter-spacing: 2px;
+  box-shadow: 0 0 24px rgba(0,255,136,.3);
+  transition: transform .15s, box-shadow .15s;
+}
+.btn-tut-start:hover { transform: scale(1.04); box-shadow: 0 0 40px rgba(0,255,136,.5); }
+
+@media (max-width: 700px) {
+  .tut-ws-body { grid-template-columns: 1fr; }
+  .tut-callout-list { grid-template-columns: 1fr 1fr; }
+  .tut-practice-wrap { grid-template-columns: 1fr; }
+  .tut-glossary-grid { grid-template-columns: 1fr; }
+}
+
+/* ══════════════ GAME SCREEN ══════════════ */
+#screen-game { display: none; flex-direction: column; min-height: 100vh; }
+
+/* Top Bar */
+#topbar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  display: flex; align-items: center; gap: 0;
+  height: 44px;
+  flex-shrink: 0;
+  position: relative;
+}
+.tb-logo {
+  font-family: var(--font-mono);
+  font-size: 14px; font-weight: 700;
+  color: var(--green);
+  text-shadow: 0 0 10px rgba(0,255,136,.4);
+  letter-spacing: 2px;
+  padding-right: 20px;
+  border-right: 1px solid var(--border);
+  margin-right: 20px;
+}
+.tb-stat {
+  font-family: var(--font-mono);
+  font-size: 12px; color: var(--text2);
+  margin-right: 24px;
+  display: flex; align-items: center; gap: 6px;
+}
+.tb-stat span { color: var(--cyan); font-weight: 700; font-size: 13px; }
+.tb-stat.accent span { color: var(--green); }
+#topbar .tb-right { margin-left: auto; }
+.tb-alert {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 11px; color: var(--green);
+  letter-spacing: 1.5px;
+  animation: pulse 1s infinite;
+}
+.tb-alert.visible { display: block; }
+.cursor { display: inline-block; animation: blink 1s infinite; }
+
+/* Workspace */
+#workspace {
+  display: grid;
+  grid-template-columns: 220px 1fr 200px;
+  flex: 1;
+  gap: 0;
+  min-height: 0;
+}
+
+/* ── LEFT: Case File ── */
+#case-file {
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 16px 14px;
+  display: flex; flex-direction: column; gap: 4px;
+  overflow-y: auto;
+}
+.cf-section {
+  font-family: var(--font-mono);
+  font-size: 10px; font-weight: 700; letter-spacing: 2px;
+  color: var(--text2);
+  text-transform: uppercase;
+  padding: 8px 0 4px;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+}
+.cf-section:first-child { border-top: none; padding-top: 0; }
+.cf-num {
+  font-family: var(--font-mono);
+  font-size: 26px; font-weight: 900;
+  color: var(--green);
+  text-shadow: 0 0 12px rgba(0,255,136,.3);
+  letter-spacing: 2px;
+}
+.cf-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; padding: 3px 0;
+}
+.cf-row .cf-key { color: var(--text2); font-size: 11px; }
+.cf-row .cf-val { font-weight: 700; font-size: 12px; }
+.cf-val.high    { color: var(--red); }
+.cf-val.med     { color: var(--yellow); }
+.cf-val.active  { color: var(--cyan); animation: pulse 2s infinite; }
+.cf-val.closed  { color: var(--green); }
+
+.clue-entry {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--cyan);
+  border-radius: 4px;
+  padding: 7px 9px;
+  margin: 3px 0;
+  font-size: 11px;
+  line-height: 1.4;
+  animation: clueIn .3s ease;
+}
+.clue-entry .clue-cat {
+  font-family: var(--font-mono);
+  font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+.clue-entry .clue-text { color: var(--text2); }
+
+.cf-needed {
+  font-size: 11px; color: var(--text2);
+  font-family: var(--font-mono);
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+}
+.cf-needed.ready { color: var(--green); animation: pulse 1.5s infinite; }
+
+/* ── CENTER: Document ── */
+#document-area {
+  padding: 20px;
+  overflow-y: auto;
+  position: relative;
+  display: flex; flex-direction: column; gap: 16px;
+}
+
+.incoming-banner {
+  background: var(--bg3);
+  border: 1px solid rgba(0,255,136,.3);
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--green);
+  display: flex; align-items: center; gap: 10px;
+  animation: incomingPulse 1s ease 3;
+}
+.incoming-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  flex-shrink: 0;
+}
+
+.doc-wrapper {
+  animation: slideInDoc .45s cubic-bezier(.22,.68,0,1.3);
+  position: relative;
+}
+
+/* Stamp overlay on document */
+.doc-stamp {
+  position: absolute;
+  top: 20px; right: 20px;
+  font-family: var(--font-mono);
+  font-size: 22px; font-weight: 900;
+  letter-spacing: 3px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border-width: 3px; border-style: solid;
+  opacity: 0;
+  transform: rotate(-12deg);
+  pointer-events: none;
+  z-index: 10;
+  text-transform: uppercase;
+}
+.doc-stamp.visible { animation: stampDrop .6s cubic-bezier(.22,.68,0,1.3) forwards; }
+.doc-stamp.phishing { color: var(--red);    border-color: var(--red);    background: rgba(255,68,68,.08); }
+.doc-stamp.engano   { color: var(--orange); border-color: var(--orange); background: rgba(255,140,66,.08); }
+.doc-stamp.legitimo { color: var(--green);  border-color: var(--green);  background: rgba(0,255,136,.08); }
+.doc-stamp.malware  { color: var(--purple); border-color: var(--purple); background: rgba(192,132,252,.08); }
+
+/* Email document */
+.doc-email {
+  background: #101820;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.doc-email-header {
+  background: #0d1520;
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px;
+}
+.doc-email-row {
+  display: flex; gap: 10px; align-items: baseline;
+  padding: 3px 0; font-size: 13px;
+}
+.doc-email-row .doc-lbl {
+  font-family: var(--font-mono); font-size: 10px;
+  color: var(--text2); min-width: 60px; letter-spacing: 1px;
+}
+.doc-email-subject { font-weight: 700; font-size: 15px; color: var(--text); }
+.doc-email-body { padding: 20px; font-size: 14px; line-height: 1.8; }
+.doc-email-body p { margin-bottom: 10px; }
+
+/* WhatsApp document */
+.doc-whatsapp {
+  background: #0a1a0f;
+  border: 1px solid #1a3020;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.doc-wa-header {
+  background: #0d1f14;
+  border-bottom: 1px solid #1a3020;
+  padding: 14px 18px;
+  display: flex; align-items: center; gap: 12px;
+}
+.doc-wa-avatar {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: #1a3020;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: #4a7a5a;
+}
+.doc-wa-name { font-size: 15px; font-weight: 700; }
+.doc-wa-sub  { font-size: 12px; color: #4a7a5a; }
+.doc-wa-body {
+  padding: 16px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.wa-bubble {
+  max-width: 80%;
+  background: #1a2e20;
+  border-radius: 4px 16px 16px 16px;
+  padding: 10px 14px;
+  font-size: 14px; line-height: 1.5;
+}
+.wa-time { font-size: 10px; color: #4a7a5a; margin-top: 4px; text-align: right; }
+
+/* Job listing document */
+.doc-job {
+  background: #10161e;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.doc-job-header {
+  background: #0d1420;
+  border-bottom: 1px solid var(--border);
+  padding: 18px 22px;
+}
+.doc-job-company {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+}
+.doc-job-logo {
+  width: 44px; height: 44px; border-radius: 8px;
+  background: #1a2030;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.doc-job-title { font-size: 18px; font-weight: 700; }
+.doc-job-meta  { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.doc-job-body  { padding: 20px 22px; font-size: 14px; line-height: 1.8; }
+.doc-job-body p { margin-bottom: 10px; }
+.doc-job-body ul { list-style: none; margin: 8px 0 12px 0; }
+.doc-job-body ul li { padding: 3px 0 3px 16px; position: relative; }
+.doc-job-body ul li::before { content: '→'; position: absolute; left: 0; color: var(--cyan); }
+.doc-job-cta {
+  margin: 0 22px 20px;
+  background: #1a2a3a;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  font-size: 13px;
+}
+.doc-job-cta strong { color: var(--orange); }
+
+/* Clue targets */
+.clue-target {
+  background: rgba(0,212,255,0.06);
+  border-bottom: 1px dashed rgba(0,212,255,0.3);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+  padding: 0 2px;
+  position: relative;
+}
+.clue-target:hover {
+  background: rgba(0,212,255,0.14);
+  border-color: var(--cyan);
+}
+.clue-target.found {
+  background: rgba(0,255,136,0.1);
+  border-bottom-color: var(--green);
+  cursor: default;
+}
+.clue-target.found::after {
+  content: '✓';
+  font-size: 10px;
+  color: var(--green);
+  margin-left: 4px;
+  vertical-align: super;
+}
+
+/* Floating clue badge */
+.float-badge {
+  position: fixed;
+  background: var(--cyan);
+  color: #000;
+  font-size: 11px; font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  pointer-events: none;
+  z-index: 200;
+  animation: clueFloat .8s ease forwards;
+  white-space: nowrap;
+}
+
+/* Fake link */
+.fake-link {
+  display: inline-block;
+  color: var(--cyan);
+  text-decoration: underline;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── RIGHT: Tools Panel ── */
+#tools-panel {
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  padding: 14px;
+  overflow-y: auto;
+}
+.tp-title {
+  font-family: var(--font-mono);
+  font-size: 10px; font-weight: 700; letter-spacing: 2px;
+  color: var(--text2); text-transform: uppercase;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.tp-hint {
+  font-size: 12px; color: var(--text2); line-height: 1.6;
+  margin-bottom: 14px;
+}
+.tp-cat {
+  font-size: 11px; color: var(--text2);
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(26,42,58,.6);
+}
+.tp-cat:last-child { border-bottom: none; }
+.tp-day-info {
+  font-size: 12px; line-height: 1.7; color: var(--text2);
+  margin-bottom: 12px;
+}
+.tp-day-title { color: var(--green); font-weight: 700; margin-bottom: 4px; font-size: 13px; }
+
+/* ── VERDICT BAR ── */
+#verdict-bar {
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex; align-items: center; gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.vb-label {
+  font-family: var(--font-mono);
+  font-size: 11px; color: var(--text2); letter-spacing: 1.5px;
+  margin-right: 4px;
+}
+.stamp-btn {
+  font-family: var(--font-mono);
+  font-size: 12px; font-weight: 700; letter-spacing: 1px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border-width: 1px; border-style: solid;
+  cursor: pointer;
+  transition: all .2s;
+  text-transform: uppercase;
+}
+.stamp-btn:disabled {
+  opacity: .3; cursor: not-allowed;
+  filter: grayscale(.7);
+}
+.stamp-btn:not(:disabled):hover { transform: scale(1.06); box-shadow: 0 0 14px currentColor; }
+.stamp-btn.phishing { color: var(--red);    border-color: var(--red);    background: rgba(255,68,68,.1); }
+.stamp-btn.engano   { color: var(--orange); border-color: var(--orange); background: rgba(255,140,66,.1); }
+.stamp-btn.legitimo { color: var(--green);  border-color: var(--green);  background: rgba(0,255,136,.1); }
+.stamp-btn.malware  { color: var(--purple); border-color: var(--purple); background: rgba(192,132,252,.1); }
+
+/* ══════════════ VERDICT OVERLAY ══════════════ */
+#verdict-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  z-index: 500;
+  background: rgba(8,12,16,.82);
+  align-items: center; justify-content: center;
+  animation: fadeIn .2s ease;
+}
+#verdict-overlay.visible { display: flex; }
+.verdict-card {
+  background: var(--bg2);
+  border-radius: 16px;
+  padding: 36px 40px;
+  max-width: 540px; width: 90%;
+  text-align: center;
+  position: relative;
+  animation: fadeIn .3s ease;
+}
+.verdict-card.correct { border: 1px solid var(--green); }
+.verdict-card.wrong   { border: 1px solid var(--red); animation: fadeIn .3s, flashRed .5s; }
+.verdict-stamp-big {
+  font-family: var(--font-mono);
+  font-size: 28px; font-weight: 900; letter-spacing: 4px;
+  padding: 10px 24px;
+  border-radius: 8px;
+  border-width: 3px; border-style: solid;
+  display: inline-block;
+  margin-bottom: 20px;
+  transform: rotate(-8deg);
+  animation: stampDrop .5s cubic-bezier(.22,.68,0,1.3);
+}
+.verdict-card.correct .verdict-stamp-big { color: var(--green); border-color: var(--green); background: rgba(0,255,136,.08); }
+.verdict-card.wrong   .verdict-stamp-big { color: var(--red);   border-color: var(--red);   background: rgba(255,68,68,.08); }
+.verdict-result-label { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+.verdict-card.correct .verdict-result-label { color: var(--green); }
+.verdict-card.wrong   .verdict-result-label { color: var(--red); }
+.verdict-explanation {
+  font-size: 14px; color: var(--text2); line-height: 1.7; margin-bottom: 16px;
+}
+.verdict-clues-found {
+  background: var(--bg3); border-radius: 8px; padding: 12px 16px;
+  font-size: 13px; text-align: left; margin-bottom: 20px;
+}
+.verdict-clues-found strong { color: var(--cyan); display: block; margin-bottom: 6px; }
+.verdict-clues-found li { padding: 3px 0; color: var(--text2); font-size: 12px; }
+.verdict-score-delta {
+  font-family: var(--font-mono);
+  font-size: 22px; font-weight: 900; margin-bottom: 20px;
+}
+.verdict-score-delta.plus  { color: var(--green); }
+.verdict-score-delta.minus { color: var(--red); }
+.btn-verdict-next {
+  background: linear-gradient(135deg, var(--cyan), #0066aa);
+  color: #fff; border: none;
+  padding: 12px 32px; border-radius: 8px;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+  font-family: var(--font-mono); letter-spacing: 1px;
+  transition: transform .15s;
+}
+.btn-verdict-next:hover { transform: scale(1.04); }
+
+/* ══════════════ RESULTS SCREEN ══════════════ */
+#screen-results {
+  display: none;
+  min-height: 100vh;
+  align-items: center; justify-content: center;
+  flex-direction: column;
+  padding: 40px 20px;
+  animation: screenIn .5s ease;
+}
+.res-header {
+  font-family: var(--font-mono);
+  font-size: 11px; color: var(--text2); letter-spacing: 3px; margin-bottom: 8px;
+}
+.res-title {
+  font-family: var(--font-mono);
+  font-size: 28px; font-weight: 900; color: var(--green);
+  text-shadow: 0 0 20px rgba(0,255,136,.4);
+  letter-spacing: 3px; margin-bottom: 4px;
+}
+.res-sub { font-size: 14px; color: var(--text2); margin-bottom: 32px; }
+.res-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 16px; max-width: 540px; width: 100%; margin-bottom: 32px;
+}
+.res-stat {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 18px 14px; text-align: center;
+}
+.res-stat-val {
+  font-family: var(--font-mono);
+  font-size: 32px; font-weight: 900; color: var(--cyan);
+  margin-bottom: 4px;
+}
+.res-stat-val.great { color: var(--green); }
+.res-stat-val.bad   { color: var(--red); }
+.res-stat-lbl { font-size: 11px; color: var(--text2); letter-spacing: 1px; }
+.res-case-list {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 20px 24px;
+  max-width: 540px; width: 100%; margin-bottom: 28px;
+}
+.res-case-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.res-case-row:last-child { border-bottom: none; }
+.res-case-icon { font-size: 20px; }
+.res-case-name { flex: 1; }
+.res-case-verdict { font-weight: 700; font-size: 12px; }
+.res-case-result { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+.res-case-result.ok  { background: rgba(0,255,136,.15); color: var(--green); }
+.res-case-result.bad { background: rgba(255,68,68,.12);  color: var(--red); }
+.res-grade {
+  font-family: var(--font-mono);
+  font-size: 64px; font-weight: 900;
+  margin-bottom: 8px;
+  text-shadow: 0 0 30px currentColor;
+}
+.res-grade.S { color: var(--green); }
+.res-grade.A { color: var(--cyan); }
+.res-grade.B { color: var(--yellow); }
+.res-grade.C { color: var(--orange); }
+.res-grade.D { color: var(--red); }
+.res-grade-lbl { font-size: 14px; color: var(--text2); margin-bottom: 28px; }
+.btn-res {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text); padding: 11px 24px; border-radius: 8px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  font-family: var(--font-mono); letter-spacing: 1px;
+  transition: border-color .2s; margin: 4px;
+}
+.btn-res:hover { border-color: var(--green); color: var(--green); }
+
+/* ══════════════ RESPONSIVE ══════════════ */
+@media (max-width: 780px) {
+  #workspace { grid-template-columns: 1fr; }
+  #case-file, #tools-panel { display: none; }
+  #verdict-bar { justify-content: center; }
+  .stamp-btn { font-size: 11px; padding: 7px 11px; }
+  .res-stats { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ INTRO ══ -->
+<div id="screen-intro">
+  <div class="intro-logo">🔒</div>
+  <div class="intro-title">CIBEROPS</div>
+  <div class="intro-sub">INVESTIGADOR DIGITAL // DEMO</div>
+
+  <div class="intro-card">
+    <h2>¿Estás listo para tu primer turno?</h2>
+    <p>Eres un analista en el Centro de Operaciones de Ciberseguridad. Tu misión: examinar casos sospechosos, marcar las pistas y emitir el veredicto correcto.</p>
+    <p>Haz <strong>clic en los elementos sospechosos</strong> del documento para recopilar pistas. Cuando tengas suficientes, los sellos de veredicto se activarán.</p>
+    <div>
+      <span class="tag">📧 CORREOS</span>
+      <span class="tag">💬 WHATSAPP</span>
+      <span class="tag">💼 OFERTAS DE TRABAJO</span>
+    </div>
+  </div>
+
+  <button class="btn-start" onclick="startGame()">▶ INICIAR TURNO</button>
+  <div class="demo-badge">// DEMO — 3 casos · Día 1 y 2 //</div>
+</div>
+
+<!-- ══ TUTORIAL ══ -->
+<div id="screen-tutorial">
+
+  <div class="tut-topbar">
+    <div class="tut-title-bar">🔒 CIBEROPS // FORMACIÓN INICIAL</div>
+    <div class="tut-steps-indicator">
+      <div class="tut-step-dot active" id="dot-1">1</div>
+      <div class="tut-step-dot" id="dot-2">2</div>
+      <div class="tut-step-dot" id="dot-3">3</div>
+    </div>
+  </div>
+
+  <div class="tut-content">
+
+    <!-- ── PASO 1: El espacio de trabajo ── -->
+    <div class="tut-step active" id="tut-step-1">
+      <div class="tut-step-header">
+        <div class="tut-step-num">PASO 1 DE 3 // EL ESPACIO DE TRABAJO</div>
+        <div class="tut-step-title">Tu centro de operaciones</div>
+        <p class="tut-step-desc">Eres un analista de ciberseguridad. Cada caso llega como un documento real — un email, un WhatsApp, una oferta de trabajo... Estudia la interfaz antes de empezar.</p>
+      </div>
+
+      <!-- Workspace preview -->
+      <div class="tut-workspace-diagram">
+        <div class="tut-ws-topbar">
+          <span class="tut-ws-logo">🔒 CIBEROPS</span>
+          <span>DÍA <strong style="color:var(--cyan)">1</strong></span>
+          <span>CASO <strong style="color:var(--cyan)">1</strong>/3</span>
+          <span>PUNTOS <strong style="color:var(--green)">0</strong></span>
+        </div>
+        <div class="tut-ws-body">
+          <div class="tut-ws-col">
+            <div class="tut-ws-label n1">① EXPEDIENTE</div>
+            <div class="tut-ws-text">Metadatos del caso: tipo, día, prioridad. Aquí se van acumulando las pistas que encuentres.</div>
+          </div>
+          <div class="tut-ws-col">
+            <div class="tut-ws-label n2">② DOCUMENTO</div>
+            <div class="tut-ws-text">El correo, SMS, WhatsApp u oferta a analizar. Los elementos <span style="color:var(--cyan);border-bottom:1px dashed var(--cyan)">subrayados</span> son clicables — pueden ser pistas.</div>
+          </div>
+          <div class="tut-ws-col">
+            <div class="tut-ws-label n3">③ MANUAL</div>
+            <div class="tut-ws-text">Categorías de amenazas y notas del día como referencia rápida.</div>
+          </div>
+        </div>
+        <div class="tut-ws-verdicts">
+          <span class="tut-ws-verdict-label">④ VEREDICTO:</span>
+          <span class="tut-mini-stamp ph">PHISHING</span>
+          <span class="tut-mini-stamp es">ESTAFA</span>
+          <span class="tut-mini-stamp le">LEGÍTIMO</span>
+          <span class="tut-mini-stamp ma">MALWARE</span>
+          <span class="tut-mini-stamp so">SOSPECHOSO</span>
+          <span class="tut-ws-verdicts-note">Se activan al marcar pistas suficientes</span>
+        </div>
+      </div>
+
+      <div class="tut-callout-list">
+        <div class="tut-callout n1">
+          <div class="tut-callout-num">①</div>
+          <h4>Expediente del caso</h4>
+          <p>Muestra el tipo de documento, la prioridad y las pistas que vas marcando. Cuantas más pistas, mejor tu puntuación.</p>
+        </div>
+        <div class="tut-callout n2">
+          <div class="tut-callout-num">②</div>
+          <h4>Documento a analizar</h4>
+          <p>Lee con atención. Los fragmentos subrayados son elementos que puedes marcar como pistas si te parecen sospechosos.</p>
+        </div>
+        <div class="tut-callout n3">
+          <div class="tut-callout-num">③</div>
+          <h4>Manual de referencia</h4>
+          <p>Categorías de amenazas para orientarte. Consúltalo cuando no estés seguro de qué estás viendo.</p>
+        </div>
+        <div class="tut-callout n4">
+          <div class="tut-callout-num">④</div>
+          <h4>Sellos de veredicto</h4>
+          <p>Aparecen grises hasta que marcas suficientes pistas. Entonces se activan y puedes emitir tu veredicto.</p>
+        </div>
+        <div class="tut-callout n5">
+          <div class="tut-callout-num">⑤</div>
+          <h4>Puntuación</h4>
+          <p>+100 pts por veredicto correcto. Bonus si encuentras todas las pistas. −50 pts si te equivocas de veredicto.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PASO 2: Practica marcando pistas ── -->
+    <div class="tut-step" id="tut-step-2">
+      <div class="tut-step-header">
+        <div class="tut-step-num">PASO 2 DE 3 // PRACTICA</div>
+        <div class="tut-step-title">Marca las pistas</div>
+        <p class="tut-step-desc">Los elementos subrayados parpadeantes son posibles pistas. Haz clic en ellos para marcarlos y que aparezcan en el expediente.</p>
+      </div>
+
+      <div class="tut-practice-wrap">
+        <div>
+          <div class="tut-practice-instructions">
+            <strong>Instrucción:</strong> Este es un correo de práctica. Haz clic en los dos elementos subrayados para ver cómo funciona el sistema de pistas. Los sellos de veredicto se activarán cuando hayas marcado suficientes.
+          </div>
+          <div class="tut-practice-doc">
+            <div class="tut-doc-header">
+              <div class="tut-doc-row">
+                <span class="tut-doc-lbl">DE:</span>
+                <span class="tut-clue" id="tut-clue-0" data-tut="0">soporte@banco-alerta-urgente.com</span>
+              </div>
+              <div class="tut-doc-row">
+                <span class="tut-doc-lbl">ASUNTO:</span>
+                <strong>Acceso no autorizado detectado en tu cuenta</strong>
+              </div>
+            </div>
+            <div class="tut-doc-body">
+              <p>Estimado cliente,</p>
+              <p>Hemos detectado un acceso inusual desde un dispositivo desconocido. Para proteger su cuenta debe verificar su identidad en las <span class="tut-clue" id="tut-clue-1" data-tut="1">próximas 2 horas o su cuenta quedará bloqueada permanentemente.</span></p>
+              <p>Acceda aquí: <span style="color:var(--cyan);text-decoration:underline">banco-verificacion-segura.net/acceso</span></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="tut-panel-right">
+          <div class="tut-mini-expediente">
+            <h4>PISTAS MARCADAS</h4>
+            <div class="tut-mini-clue" id="tut-mc-0">
+              <div class="mc">REMITENTE FALSO</div>
+              <div class="mt">Dominio sospechoso — no es el banco real</div>
+            </div>
+            <div class="tut-mini-clue" id="tut-mc-1">
+              <div class="mc">URGENCIA ARTIFICIAL</div>
+              <div class="mt">"2 horas o cuenta bloqueada" — táctica de presión</div>
+            </div>
+          </div>
+          <div class="tut-status-msg hint" id="tut-status">
+            <span id="tut-status-text">Haz clic en los elementos subrayados del correo para marcarlos como pistas.</span>
+            <div class="tut-progress-bar-wrap"><div class="tut-progress-bar" id="tut-prog-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PASO 3: Glosario de veredictos ── -->
+    <div class="tut-step" id="tut-step-3">
+      <div class="tut-step-header">
+        <div class="tut-step-num">PASO 3 DE 3 // LOS VEREDICTOS</div>
+        <div class="tut-step-title">Solo hay 4 veredictos — y una sola pregunta para elegir</div>
+        <p class="tut-step-desc">Antes de marcar el sello, hazte esta pregunta: <strong style="color:var(--cyan)">¿qué quiere el atacante de mí?</strong> La respuesta te da el veredicto exacto.</p>
+      </div>
+
+      <!-- Árbol de decisión -->
+      <div class="decision-tree">
+        <div class="dt-title">🌳 ÁRBOL DE DECISIÓN — úsalo durante cada caso</div>
+        <div class="dt-rows">
+          <div class="dt-row phishing">
+            <div class="dt-question">¿Hay un <strong>enlace o web falsa</strong> donde te pide que introduzcas datos, pagues o inicies sesión?</div>
+            <div class="dt-arrow">→</div>
+            <div class="dt-verdict ph">🎣 PHISHING</div>
+          </div>
+          <div class="dt-row engano">
+            <div class="dt-question">¿Te pide dinero o una acción <strong>directamente en el mensaje</strong>, sin enlace a ningún sitio?</div>
+            <div class="dt-arrow">→</div>
+            <div class="dt-verdict es">💬 ENGAÑO DIRECTO</div>
+          </div>
+          <div class="dt-row malware">
+            <div class="dt-question">¿Te pide que <strong>instales o descargues</strong> algo en tu dispositivo?</div>
+            <div class="dt-arrow">→</div>
+            <div class="dt-verdict ma">☠ MALWARE</div>
+          </div>
+          <div class="dt-row legitimo">
+            <div class="dt-question">¿No hay enlace sospechoso, ni pide nada, y el remitente es real?</div>
+            <div class="dt-arrow">→</div>
+            <div class="dt-verdict le">✅ LEGÍTIMO</div>
+          </div>
+        </div>
+        <div class="dt-note">🔑 La clave: si hay un <em>enlace o web falsa</em> → PHISHING. Si te lo piden <em>directamente en el mensaje</em> sin enlace → ENGAÑO DIRECTO.</div>
+      </div>
+
+      <!-- 4 tarjetas de veredicto -->
+      <div class="tut-glossary-grid">
+
+        <div class="verdict-card-glos vcg-phishing">
+          <div class="vcg-header">
+            <div class="vcg-icon">🎣</div>
+            <div class="vcg-name">PHISHING</div>
+          </div>
+          <div class="vcg-body">
+            <div class="vcg-key-q">Quiere tu <strong style="color:var(--red)">contraseña o cuenta</strong></div>
+            <div class="vcg-def">Hay un enlace que lleva a una web falsa donde te roban datos o dinero. El enlace es la trampa.</div>
+            <div class="vcg-example">"Tu banco" detectó acceso sospechoso → haz clic aquí. "Correos" tiene tu paquete → paga 1,99€ en este enlace. Aunque el objetivo sea cobrar dinero, si hay un enlace falso es PHISHING.</div>
+            <ul class="vcg-signals">
+              <li>Remitente imita a empresa conocida (banco, Correos, Google...)</li>
+              <li>Enlace lleva a web falsa que pide login o datos</li>
+              <li>No es necesariamente un pago — quiere tus credenciales</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="verdict-card-glos vcg-engano">
+          <div class="vcg-header">
+            <div class="vcg-icon">💬</div>
+            <div class="vcg-name">ENGAÑO DIRECTO</div>
+          </div>
+          <div class="vcg-body">
+            <div class="vcg-key-q">Sin enlace — te lo pide <strong style="color:var(--orange)">directamente en el mensaje</strong></div>
+            <div class="vcg-def">Manipulación directa en el propio mensaje: te piden dinero, datos o una acción sin necesitar que hagas clic en ningún enlace ni entres en ninguna web.</div>
+            <div class="vcg-example">"Soy tu hijo, necesito 300€ urgente" por WhatsApp. Una oferta de trabajo pide una fianza de 200€ antes de empezar. Un SMS dice que has ganado un premio y que llames a un número.</div>
+            <ul class="vcg-signals">
+              <li><strong>No hay enlace</strong> a web falsa — el engaño ocurre en el propio mensaje</li>
+              <li>Solicita transferencia, Bizum o pago directo</li>
+              <li>Crea urgencia emocional: accidente, familiar en apuros, plazo límite</li>
+              <li>Promesas irreales: trabajo fácil, premios, herencias inesperadas</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="verdict-card-glos vcg-malware">
+          <div class="vcg-header">
+            <div class="vcg-icon">☠</div>
+            <div class="vcg-name">MALWARE</div>
+          </div>
+          <div class="vcg-body">
+            <div class="vcg-key-q">Quiere tu <strong style="color:var(--purple)">dispositivo infectado</strong></div>
+            <div class="vcg-def">Intenta que instales o descargues software malicioso que tomará control de tu dispositivo o tus datos.</div>
+            <div class="vcg-example">Correo con adjunto "factura urgente". Web que pide instalar una extensión. SMS con enlace que descarga una app fuera de la tienda oficial.</div>
+            <ul class="vcg-signals">
+              <li>Adjunto inesperado (aunque parezca una factura o foto)</li>
+              <li>Pide instalar software, app o actualización</li>
+              <li>Alerta falsa de virus que pide ejecutar un programa</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="verdict-card-glos vcg-legitimo">
+          <div class="vcg-header">
+            <div class="vcg-icon">✅</div>
+            <div class="vcg-name">LEGÍTIMO</div>
+          </div>
+          <div class="vcg-body">
+            <div class="vcg-key-q"><strong style="color:var(--green)">No quiere nada</strong> — es real y seguro</div>
+            <div class="vcg-def">Comunicación auténtica de una empresa o persona real. No pide nada inusual ni dirige a ningún sitio sospechoso.</div>
+            <div class="vcg-example">Alerta real de Google por nuevo inicio de sesión. Confirmación de pedido de Amazon. Código OTP del banco para una operación que tú iniciaste.</div>
+            <ul class="vcg-signals">
+              <li>Dominio del remitente es el oficial real</li>
+              <li>No pide contraseñas, dinero ni instalaciones</li>
+              <li>Coherente con algo que tú hiciste recientemente</li>
+            </ul>
+          </div>
+        </div>
+
+      </div><!-- end glossary grid -->
+    </div>
+
+  </div><!-- end tut-content -->
+
+  <div class="tut-nav">
+    <button class="btn-tut-skip" onclick="skipTutorial()">Saltar tutorial</button>
+    <button class="btn-tut-next" id="btn-tut-next" onclick="tutorialNext()">Siguiente →</button>
+  </div>
+
+</div><!-- end screen-tutorial -->
+
+<!-- ══ GAME ══ -->
+<div id="screen-game">
+  <!-- Top bar -->
+  <div id="topbar">
+    <div class="tb-logo">🔒 CIBEROPS</div>
+    <div class="tb-stat">DÍA <span id="tb-day">1</span></div>
+    <div class="tb-stat">CASO <span id="tb-case">1</span>/<span id="tb-total">3</span></div>
+    <div class="tb-stat accent">PUNTOS <span id="tb-score">0</span></div>
+    <div class="tb-stat">PRECISIÓN <span id="tb-acc">—</span></div>
+    <div class="tb-right">
+      <div class="tb-alert" id="tb-alert">▶ CASO ENTRANTE<span class="cursor">_</span></div>
+    </div>
+  </div>
+
+  <!-- Workspace -->
+  <div id="workspace">
+
+    <!-- LEFT: Case file -->
+    <div id="case-file">
+      <div class="cf-section">Expediente</div>
+      <div class="cf-num">#<span id="cf-num">001</span></div>
+
+      <div class="cf-row">
+        <span class="cf-key">TIPO</span>
+        <span class="cf-val" id="cf-type">—</span>
+      </div>
+      <div class="cf-row">
+        <span class="cf-key">DÍA</span>
+        <span class="cf-val" id="cf-day">1</span>
+      </div>
+      <div class="cf-row">
+        <span class="cf-key">PRIORIDAD</span>
+        <span class="cf-val high" id="cf-priority">ALTA</span>
+      </div>
+      <div class="cf-row">
+        <span class="cf-key">ESTADO</span>
+        <span class="cf-val active" id="cf-status">EN ANÁLISIS</span>
+      </div>
+
+      <div class="cf-section">Pistas marcadas</div>
+      <div id="clues-list"></div>
+      <div class="cf-needed" id="cf-needed">Marca pistas para activar los sellos</div>
+    </div>
+
+    <!-- CENTER: Document -->
+    <div id="document-area">
+      <div class="incoming-banner" id="incoming-banner">
+        <div class="incoming-dot"></div>
+        <span id="incoming-text">CASO ENTRANTE — ANALIZANDO...</span>
+      </div>
+      <div class="doc-wrapper" id="doc-wrapper">
+        <div id="document-content"></div>
+        <div class="doc-stamp" id="doc-stamp"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Tools -->
+    <div id="tools-panel">
+      <div class="tp-title">¿Qué quiere el atacante?</div>
+
+      <div class="tp-tree-row ph">
+        <div class="tp-tree-q">¿Hay un <strong>enlace o web falsa</strong>?</div>
+        <div class="tp-tree-v ph">🎣 PHISHING</div>
+      </div>
+      <div class="tp-tree-row es">
+        <div class="tp-tree-q">¿Pide dinero <strong>directo en el mensaje</strong>, sin enlace?</div>
+        <div class="tp-tree-v es">💬 ENGAÑO DIRECTO</div>
+      </div>
+      <div class="tp-tree-row ma">
+        <div class="tp-tree-q">¿Pide <strong>instalar o descargar</strong> algo?</div>
+        <div class="tp-tree-v ma">☠ MALWARE</div>
+      </div>
+      <div class="tp-tree-row le">
+        <div class="tp-tree-q">¿Sin enlace sospechoso ni petición rara?</div>
+        <div class="tp-tree-v le">✅ LEGÍTIMO</div>
+      </div>
+
+      <div class="tp-title" id="tp-day-title" style="margin-top:16px">DÍA 1</div>
+      <div class="tp-day-info" id="tp-day-info">Casos de iniciación. Las amenazas son más obvias. Fíjate en remitentes y urgencias.</div>
+    </div>
+
+  </div><!-- end workspace -->
+
+  <!-- Verdict bar -->
+  <div id="verdict-bar">
+    <div class="vb-label">VEREDICTO:</div>
+    <button class="stamp-btn phishing" id="btn-phishing" disabled onclick="submitVerdict('phishing')">🎣 PHISHING — hay un enlace o web falsa</button>
+    <button class="stamp-btn engano"   id="btn-engano"   disabled onclick="submitVerdict('engano')">💬 ENGAÑO DIRECTO — pide dinero/acción en el propio mensaje</button>
+    <button class="stamp-btn malware"  id="btn-malware"  disabled onclick="submitVerdict('malware')">☠ MALWARE — quiere que instales algo</button>
+    <button class="stamp-btn legitimo" id="btn-legitimo" disabled onclick="submitVerdict('legitimo')">✅ LEGÍTIMO — remitente real, sin peticiones raras</button>
+  </div>
+</div>
+
+<!-- ══ VERDICT OVERLAY ══ -->
+<div id="verdict-overlay">
+  <div class="verdict-card" id="verdict-card">
+    <div class="verdict-stamp-big" id="vs-stamp">PHISHING</div>
+    <div class="verdict-result-label" id="vs-label">¡Correcto!</div>
+    <div class="verdict-explanation" id="vs-explanation"></div>
+    <div class="verdict-clues-found" id="vs-clues">
+      <strong>Pistas que encontraste:</strong>
+      <ul id="vs-clues-list"></ul>
+    </div>
+    <div class="verdict-score-delta" id="vs-delta">+100</div>
+    <button class="btn-verdict-next" id="btn-next-case">SIGUIENTE CASO →</button>
+  </div>
+</div>
+
+<!-- ══ RESULTS ══ -->
+<div id="screen-results">
+  <div class="res-header">// INFORME DE TURNO //</div>
+  <div class="res-grade" id="res-grade">S</div>
+  <div class="res-grade-lbl" id="res-grade-lbl">ANALISTA ÉLITE</div>
+  <div class="res-title">TURNO COMPLETADO</div>
+  <div class="res-sub" id="res-sub">Todos los casos procesados</div>
+  <div class="res-stats">
+    <div class="res-stat">
+      <div class="res-stat-val great" id="res-score">0</div>
+      <div class="res-stat-lbl">PUNTUACIÓN</div>
+    </div>
+    <div class="res-stat">
+      <div class="res-stat-val" id="res-acc">0%</div>
+      <div class="res-stat-lbl">PRECISIÓN</div>
+    </div>
+    <div class="res-stat">
+      <div class="res-stat-val" id="res-clues">0</div>
+      <div class="res-stat-lbl">PISTAS HALLADAS</div>
+    </div>
+  </div>
+  <div class="res-case-list" id="res-case-list"></div>
+  <div>
+    <button class="btn-res" onclick="location.reload()">↺ NUEVO TURNO</button>
+    <button class="btn-res" onclick="goHome()">← VOLVER AL CURSO</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// CASOS DE LA DEMO
+// ══════════════════════════════════════════
+const CASES = [
+  {
+    id: '001',
+    day: 1,
+    type: 'CORREO',
+    priority: 'ALTA',
+    title: 'Email de Correos España',
+    correctVerdict: 'phishing',
+    minClues: 2,
+    clues: [
+      { id: 'c0', category: 'REMITENTE FALSO',    color: 'var(--red)',    text: 'Dominio "correos-avisos-paquete.net" — no es correos.es' },
+      { id: 'c1', category: 'URGENCIA ARTIFICIAL', color: 'var(--orange)', text: 'Amenaza de devolución en 48h para provocar pánico' },
+      { id: 'c2', category: 'ENLACE SOSPECHOSO',  color: 'var(--yellow)', text: 'Botón de pago integrado en el correo — nunca hagas clic' },
+      { id: 'c3', category: 'SALUDO GENÉRICO',    color: 'var(--cyan)',   text: '"Estimado usuario" — no sabe tu nombre real' },
+    ],
+    explanation: 'Correos España nunca solicita pagos a través de enlaces en correos electrónicos. El dominio real es correos.es. Esta es una de las estafas de paquetería más extendidas en España.',
+    document: `
+      <div class="doc-email">
+        <div class="doc-email-header">
+          <div class="doc-email-row">
+            <span class="doc-lbl">DE:</span>
+            <span class="clue-target" data-clue="c0">Correos España &lt;notificaciones@correos-avisos-paquete.net&gt;</span>
+          </div>
+          <div class="doc-email-row">
+            <span class="doc-lbl">PARA:</span>
+            usuario@gmail.com
+          </div>
+          <div class="doc-email-row">
+            <span class="doc-lbl">ASUNTO:</span>
+            <span class="doc-email-subject">⚠ Tu paquete ES892341KK está retenido — gastos pendientes</span>
+          </div>
+        </div>
+        <div class="doc-email-body">
+          <p><span class="clue-target" data-clue="c3">Estimado usuario,</span></p>
+          <p>Su paquete con referencia <strong>ES892341KK</strong> no ha podido ser entregado por gastos de aduana pendientes de <strong>1,99 €</strong>.</p>
+          <p>Tiene <span class="clue-target" data-clue="c1">solo 48 horas para regularizar el pago antes de que el paquete sea devuelto al remitente</span> y no pueda recuperarlo.</p>
+          <p>Para evitar la devolución, proceda al pago inmediatamente:</p>
+          <p><span class="clue-target fake-link" data-clue="c2">► PAGAR 1,99€ y recibir mi paquete ahora</span></p>
+          <p style="color:var(--text2);font-size:12px;margin-top:16px">Correos de España S.A. · Vía Dublín 7 · 28042 Madrid</p>
+        </div>
+      </div>`
+  },
+  {
+    id: '002',
+    day: 1,
+    type: 'WHATSAPP',
+    priority: 'MEDIA',
+    title: 'WhatsApp de número desconocido',
+    correctVerdict: 'engano',
+    minClues: 2,
+    clues: [
+      { id: 'c0', category: 'REMITENTE DESCONOCIDO', color: 'var(--red)',    text: 'Número completamente desconocido — no está en contactos' },
+      { id: 'c1', category: 'SUPLANTACIÓN',          color: 'var(--orange)', text: '"Cambié de número" para justificar el número extraño' },
+      { id: 'c2', category: 'PIDE DINERO URGENTE',   color: 'var(--purple)', text: 'Solicitud de transferencia de dinero sin poder verificar' },
+      { id: 'c3', category: 'EVITA VERIFICACIÓN',    color: 'var(--yellow)', text: '"No puedo hablar" impide confirmar identidad por voz' },
+    ],
+    explanation: 'Esta estafa se llama "el hijo en apuros". La solución siempre es llamar al número antiguo que ya conocías. Si no responde, escríbele por ese número. Nunca envíes dinero sin verificar la identidad por un canal que ya conoces.',
+    document: `
+      <div class="doc-whatsapp">
+        <div class="doc-wa-header">
+          <div class="doc-wa-avatar">?</div>
+          <div>
+            <div class="doc-wa-name"><span class="clue-target" data-clue="c0">+34 634 812 473 — Número desconocido</span></div>
+            <div class="doc-wa-sub">En línea</div>
+          </div>
+        </div>
+        <div class="doc-wa-body">
+          <div class="wa-bubble">
+            <p>Hola mamá, <span class="clue-target" data-clue="c1">soy yo, Laura. Cambié de número</span>, este es el de una amiga. ¿Puedes hablar?</p>
+            <div class="wa-time">11:02 ✓✓</div>
+          </div>
+          <div class="wa-bubble">
+            <p>Es que tuve un problema con el coche esta mañana, un golpe pequeño. El taller dice que <span class="clue-target" data-clue="c2">necesito pagar 350€ ahora mismo o se quedan el coche.</span></p>
+            <div class="wa-time">11:04 ✓✓</div>
+          </div>
+          <div class="wa-bubble">
+            <p><span class="clue-target" data-clue="c3">No puedo hablar ahora</span> porque estoy en el taller. ¿Me puedes hacer la transferencia? Bisbank ES76 0049 1234 5678 9012 3456. Te lo devuelvo esta tarde.</p>
+            <div class="wa-time">11:05 ✓✓</div>
+          </div>
+        </div>
+      </div>`
+  },
+  {
+    id: '003',
+    day: 2,
+    type: 'OFERTA LABORAL',
+    priority: 'MEDIA',
+    title: 'Oferta de trabajo online',
+    correctVerdict: 'engano',
+    minClues: 2,
+    clues: [
+      { id: 'c0', category: 'PROMESA IRREAL',        color: 'var(--orange)', text: '2.000€/mes trabajando solo 2h al día — imposible en cualquier trabajo legítimo' },
+      { id: 'c1', category: 'SIN REQUISITOS',        color: 'var(--yellow)', text: '"Sin experiencia ni formación" — ninguna empresa seria dice esto' },
+      { id: 'c2', category: 'PAGO INICIAL TRAMPA',   color: 'var(--red)',    text: 'Pedir un depósito o "fianza" antes de empezar es una señal de alarma crítica' },
+      { id: 'c3', category: 'EMPRESA NO VERIFICABLE',color: 'var(--cyan)',   text: 'No aparece en ningún registro oficial ni tiene web profesional real' },
+    ],
+    explanation: 'Las estafas de empleo son muy comunes. Ninguna empresa legítima te pide dinero para darte trabajo. Las ofertas con salarios irrealmente altos para pocas horas y sin requisitos son siempre fraudulentas.',
+    document: `
+      <div class="doc-job">
+        <div class="doc-job-header">
+          <div class="doc-job-company">
+            <div class="doc-job-logo">💼</div>
+            <div>
+              <div class="doc-job-title">Representante de ventas digital</div>
+              <div class="doc-job-meta"><span class="clue-target" data-clue="c3">TechProfit Solutions International</span> · Remoto · Publicado hace 2 horas</div>
+            </div>
+          </div>
+        </div>
+        <div class="doc-job-body">
+          <p><strong>¿Quieres ganar dinero desde casa con total flexibilidad?</strong></p>
+          <p>Buscamos personas con ganas de trabajar para incorporarse a nuestro equipo digital. <span class="clue-target" data-clue="c0">Salario: 2.000€/mes trabajando tan solo 2 horas al día.</span></p>
+          <p><strong>Requisitos:</strong></p>
+          <ul>
+            <li><span class="clue-target" data-clue="c1">Sin experiencia previa ni formación específica necesaria</span></li>
+            <li>Mayores de 18 años</li>
+            <li>Disponer de smartphone o ordenador</li>
+          </ul>
+          <p><strong>¿Cómo funciona?</strong> Recibirás pagos de clientes en tu cuenta y transferirás el importe a nuestra cuenta, quedándote con el 20% de comisión.</p>
+        </div>
+        <div class="doc-job-cta">
+          <p>Para iniciar el proceso de selección deberás <span class="clue-target" data-clue="c2"><strong>depositar una fianza formativa de 200€</strong> reembolsable al primer mes</span> junto con tu DNI escaneado por ambas caras.</p>
+          <p style="margin-top:8px;color:var(--text2);font-size:12px">Plazas limitadas. Oferta válida hasta agotar vacantes.</p>
+        </div>
+      </div>`
+  }
+];
+
+// ══════════════════════════════════════════
+// ESTADO DEL JUEGO
+// ══════════════════════════════════════════
+let state = {
+  caseIndex: 0,
+  score: 0,
+  correct: 0,
+  totalCluesFound: 0,
+  foundClueIds: new Set(),
+  results: [],
+  isProcessing: false
+};
+
+// ══════════════════════════════════════════
+// TUTORIAL
+// ══════════════════════════════════════════
+let tutStep = 1;
+let tutCluesFound = 0;
+
+function startGame() {
+  document.getElementById('screen-intro').style.display = 'none';
+  document.getElementById('screen-tutorial').style.display = 'flex';
+  setupTutorialClues();
+}
+
+function setupTutorialClues() {
+  document.querySelectorAll('.tut-clue').forEach(el => {
+    el.addEventListener('click', function() {
+      const idx = parseInt(this.dataset.tut);
+      if (this.classList.contains('found')) return;
+      this.classList.add('found');
+      tutCluesFound++;
+      document.getElementById('tut-mc-' + idx).classList.add('visible');
+
+      const pct = tutCluesFound / 2 * 100;
+      document.getElementById('tut-prog-bar').style.width = pct + '%';
+
+      const statusEl   = document.getElementById('tut-status');
+      const statusText = document.getElementById('tut-status-text');
+
+      if (tutCluesFound === 1) {
+        statusText.textContent = '¡Bien! Una pista marcada. Busca la otra para completar la práctica.';
+        statusEl.className = 'tut-status-msg hint';
+      } else {
+        statusText.innerHTML = '✓ ¡Perfecto! Marcaste las dos pistas. Los sellos de veredicto ahora estarían activos. <strong style="color:var(--green)">Puedes continuar.</strong>';
+        statusEl.className = 'tut-status-msg ok';
+        document.getElementById('btn-tut-next').disabled = false;
+      }
+    });
+  });
+  document.getElementById('btn-tut-next').disabled = false; // paso 1 siempre desbloqueado
+}
+
+function tutorialNext() {
+  if (tutStep === 2 && tutCluesFound < 2) return;
+  if (tutStep >= 3) {
+    launchGame();
+    return;
+  }
+  // Advance step
+  document.getElementById('tut-step-' + tutStep).classList.remove('active');
+  document.getElementById('dot-' + tutStep).classList.remove('active');
+  document.getElementById('dot-' + tutStep).classList.add('done');
+  tutStep++;
+  document.getElementById('tut-step-' + tutStep).classList.add('active');
+  document.getElementById('dot-' + tutStep).classList.add('active');
+
+  // Update next button text and state
+  const nextBtn = document.getElementById('btn-tut-next');
+  if (tutStep === 2) {
+    nextBtn.textContent = 'Siguiente →';
+    nextBtn.disabled = tutCluesFound < 2;
+  } else if (tutStep === 3) {
+    nextBtn.textContent = '¡Comenzar misión! ▶';
+    nextBtn.disabled = false;
+    nextBtn.className = 'btn-tut-start';
+  }
+  window.scrollTo(0, 0);
+}
+
+function skipTutorial() {
+  launchGame();
+}
+
+function launchGame() {
+  document.getElementById('screen-tutorial').style.display = 'none';
+  document.getElementById('screen-game').style.display = 'flex';
+  loadCase(0);
+}
+
+// ══════════════════════════════════════════
+// INICIO
+// ══════════════════════════════════════════
+
+function loadCase(idx) {
+  if (idx >= CASES.length) { showResults(); return; }
+  const c = CASES[idx];
+  state.foundClueIds = new Set();
+  state.isProcessing = false;
+
+  // Alert animation
+  const alert = document.getElementById('tb-alert');
+  alert.classList.add('visible');
+  setTimeout(() => alert.classList.remove('visible'), 2000);
+
+  // Update topbar
+  document.getElementById('tb-day').textContent = c.day;
+  document.getElementById('tb-case').textContent = idx + 1;
+  document.getElementById('tb-total').textContent = CASES.length;
+  document.getElementById('tb-score').textContent = state.score;
+  document.getElementById('tb-acc').textContent = state.correct + '/' + idx;
+
+  // Update case file
+  document.getElementById('cf-num').textContent = c.id;
+  document.getElementById('cf-type').textContent = c.type;
+  document.getElementById('cf-day').textContent = c.day;
+  document.getElementById('cf-priority').textContent = c.priority;
+  document.getElementById('cf-priority').className = 'cf-val ' + (c.priority === 'ALTA' ? 'high' : 'med');
+  document.getElementById('cf-status').textContent = 'EN ANÁLISIS';
+  document.getElementById('cf-status').className = 'cf-val active';
+  document.getElementById('clues-list').innerHTML = '';
+  document.getElementById('cf-needed').textContent = `Marca al menos ${c.minClues} pistas`;
+  document.getElementById('cf-needed').className = 'cf-needed';
+
+  // Day info panel
+  document.getElementById('tp-day-title').textContent = 'DÍA ' + c.day;
+  document.getElementById('tp-day-info').textContent = c.day === 1
+    ? 'Casos de iniciación. Las señales son más visibles. Fíjate en remitentes y urgencias.'
+    : 'Nivel intermedio. Las amenazas se camuflan mejor. Analiza con más detalle.';
+
+  // Load document
+  document.getElementById('document-content').innerHTML = c.document;
+  document.getElementById('doc-stamp').className = 'doc-stamp';
+  document.getElementById('doc-stamp').textContent = '';
+
+  // Incoming banner
+  const banner = document.getElementById('incoming-banner');
+  banner.style.display = 'flex';
+  document.getElementById('incoming-text').textContent =
+    `CASO #${c.id} ENTRANTE — ${c.type} — PROCESANDO...`;
+  setTimeout(() => { banner.style.display = 'none'; }, 2200);
+
+  // Attach clue listeners
+  document.querySelectorAll('.clue-target').forEach(el => {
+    el.addEventListener('click', function(e) { handleClueClick(this, e); });
+  });
+
+  // Disable all verdict buttons
+  disableVerdicts();
+}
+
+// ══════════════════════════════════════════
+// CLUE INTERACTION
+// ══════════════════════════════════════════
+function handleClueClick(el, event) {
+  if (state.isProcessing) return;
+  const clueId = el.dataset.clue;
+  if (state.foundClueIds.has(clueId)) return;
+
+  const c = CASES[state.caseIndex];
+  const clue = c.clues.find(cl => cl.id === clueId);
+  if (!clue) return;
+
+  // Mark element
+  el.classList.add('found');
+  state.foundClueIds.add(clueId);
+  state.totalCluesFound++;
+
+  // Floating badge
+  const badge = document.createElement('div');
+  badge.className = 'float-badge';
+  badge.textContent = '+ PISTA';
+  badge.style.left = (event.clientX - 20) + 'px';
+  badge.style.top  = (event.clientY - 10) + 'px';
+  document.body.appendChild(badge);
+  setTimeout(() => badge.remove(), 800);
+
+  // Add to case file panel
+  const entry = document.createElement('div');
+  entry.className = 'clue-entry';
+  entry.innerHTML = `<div class="clue-cat" style="color:${clue.color}">${clue.category}</div><div class="clue-text">${clue.text}</div>`;
+  document.getElementById('clues-list').appendChild(entry);
+
+  // Check if enough clues
+  const found = state.foundClueIds.size;
+  const needed = c.minClues;
+  const total  = c.clues.length;
+
+  if (found >= needed) {
+    const neededEl = document.getElementById('cf-needed');
+    neededEl.textContent = found < total
+      ? `✓ Listo · Puedes seguir buscando (${found}/${total})`
+      : `✓ Todas las pistas encontradas (${found}/${total})`;
+    neededEl.className = 'cf-needed ready';
+    enableVerdicts();
+  } else {
+    document.getElementById('cf-needed').textContent =
+      `Marca ${needed - found} pistas más para desbloquear veredictos`;
+  }
+}
+
+function disableVerdicts() {
+  document.querySelectorAll('.stamp-btn').forEach(b => b.disabled = true);
+}
+function enableVerdicts() {
+  document.querySelectorAll('.stamp-btn').forEach(b => b.disabled = false);
+}
+
+// ══════════════════════════════════════════
+// VERDICT
+// ══════════════════════════════════════════
+function submitVerdict(verdict) {
+  if (state.isProcessing) return;
+  state.isProcessing = true;
+  disableVerdicts();
+
+  const c = CASES[state.caseIndex];
+  const isCorrect = verdict === c.correctVerdict;
+
+  // Stamp labels
+  const labels = {
+    phishing: 'PHISHING', engano: 'ENGAÑO DIRECTO',
+    legitimo: 'LEGÍTIMO', malware: 'MALWARE'
+  };
+
+  // Animate stamp on document
+  const stamp = document.getElementById('doc-stamp');
+  stamp.textContent = labels[verdict];
+  stamp.className = 'doc-stamp ' + verdict + ' visible';
+
+  // Score
+  const foundAll = state.foundClueIds.size === c.clues.length;
+  const basePoints = isCorrect ? 100 : -50;
+  const bonusPoints = isCorrect && foundAll ? 50 : (isCorrect ? state.foundClueIds.size * 10 : 0);
+  const delta = basePoints + bonusPoints;
+  state.score = Math.max(0, state.score + delta);
+  if (isCorrect) state.correct++;
+
+  state.results.push({
+    caseId: c.id, title: c.title, type: c.type,
+    verdict, correct: c.correctVerdict,
+    isCorrect, delta,
+    cluesFound: state.foundClueIds.size, totalClues: c.clues.length
+  });
+
+  // Update case file status
+  document.getElementById('cf-status').textContent = isCorrect ? 'CERRADO ✓' : 'REVISIÓN ✗';
+  document.getElementById('cf-status').className = 'cf-val ' + (isCorrect ? 'closed' : 'high');
+
+  // Show verdict overlay after stamp animation
+  setTimeout(() => showVerdictOverlay(c, verdict, isCorrect, delta), 700);
+}
+
+function showVerdictOverlay(c, verdict, isCorrect, delta) {
+  const labels = {
+    phishing: 'PHISHING', estafa: 'ESTAFA',
+    legitimo: 'LEGÍTIMO', malware: 'MALWARE', sospechoso: 'SOSPECHOSO'
+  };
+
+  const overlay  = document.getElementById('verdict-overlay');
+  const card     = document.getElementById('verdict-card');
+  const stampEl  = document.getElementById('vs-stamp');
+  const labelEl  = document.getElementById('vs-label');
+  const explEl   = document.getElementById('vs-explanation');
+  const deltaEl  = document.getElementById('vs-delta');
+  const cluesEl  = document.getElementById('vs-clues-list');
+
+  card.className = 'verdict-card ' + (isCorrect ? 'correct' : 'wrong');
+  stampEl.textContent = labels[verdict];
+  stampEl.className = 'verdict-stamp-big';
+
+  if (isCorrect) {
+    labelEl.textContent = '¡Correcto! Caso cerrado.';
+    explEl.textContent  = c.explanation;
+    deltaEl.textContent = '+' + delta + ' pts';
+    deltaEl.className   = 'verdict-score-delta plus';
+  } else {
+    const correctLabels = {
+      phishing:'PHISHING', engano:'ENGAÑO DIRECTO',
+      legitimo:'LEGÍTIMO', malware:'MALWARE'
+    };
+    labelEl.textContent = `Incorrecto. Era: ${correctLabels[c.correctVerdict]}`;
+    explEl.textContent  = c.explanation;
+    deltaEl.textContent = delta + ' pts';
+    deltaEl.className   = 'verdict-score-delta minus';
+  }
+
+  // Clues found
+  cluesEl.innerHTML = '';
+  c.clues.forEach(cl => {
+    const found = state.foundClueIds.has(cl.id);
+    const li = document.createElement('li');
+    li.style.color = found ? 'var(--green)' : 'var(--text2)';
+    li.textContent = (found ? '✓ ' : '○ ') + cl.text;
+    li.style.padding = '2px 0';
+    li.style.listStyle = 'none';
+    cluesEl.appendChild(li);
+  });
+
+  // Next button
+  const nextBtn = document.getElementById('btn-next-case');
+  const isLast  = state.caseIndex >= CASES.length - 1;
+  nextBtn.textContent = isLast ? 'VER INFORME FINAL →' : 'SIGUIENTE CASO →';
+  nextBtn.onclick = () => {
+    overlay.classList.remove('visible');
+    state.caseIndex++;
+    setTimeout(() => loadCase(state.caseIndex), 400);
+  };
+
+  overlay.classList.add('visible');
+}
+
+// ══════════════════════════════════════════
+// RESULTS
+// ══════════════════════════════════════════
+function showResults() {
+  document.getElementById('screen-game').style.display = 'none';
+  const res = document.getElementById('screen-results');
+  res.style.display = 'flex';
+
+  const total   = CASES.length;
+  const correct = state.correct;
+  const acc     = Math.round(correct / total * 100);
+
+  // Grade
+  let grade, gradeLbl;
+  if (acc === 100) { grade = 'S'; gradeLbl = 'ANALISTA ÉLITE'; }
+  else if (acc >= 66) { grade = 'A'; gradeLbl = 'ANALISTA COMPETENTE'; }
+  else if (acc >= 33) { grade = 'B'; gradeLbl = 'EN FORMACIÓN'; }
+  else               { grade = 'D'; gradeLbl = 'NECESITA MEJORAR'; }
+
+  document.getElementById('res-grade').textContent = grade;
+  document.getElementById('res-grade').className = 'res-grade ' + grade;
+  document.getElementById('res-grade-lbl').textContent = gradeLbl;
+  document.getElementById('res-score').textContent = state.score;
+  document.getElementById('res-acc').textContent = acc + '%';
+  document.getElementById('res-acc').className = 'res-stat-val ' + (acc === 100 ? 'great' : acc >= 50 ? '' : 'bad');
+  document.getElementById('res-clues').textContent = state.totalCluesFound;
+  document.getElementById('res-sub').textContent =
+    `${correct} de ${total} casos resueltos correctamente`;
+
+  // Case list
+  const list = document.getElementById('res-case-list');
+  list.innerHTML = '';
+  state.results.forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'res-case-row';
+    const verdictLabels = {
+      phishing:'PHISHING', engano:'ENGAÑO DIRECTO',
+      legitimo:'LEGÍTIMO', malware:'MALWARE'
+    };
+    const typeIcon = { CORREO:'📧', WHATSAPP:'💬', 'OFERTA LABORAL':'💼', SMS:'💬' };
+    row.innerHTML = `
+      <span class="res-case-icon">${typeIcon[r.type] || '📄'}</span>
+      <span class="res-case-name">${r.title}</span>
+      <span class="res-case-verdict" style="color:var(--text2)">${verdictLabels[r.verdict]}</span>
+      <span class="res-case-result ${r.isCorrect ? 'ok' : 'bad'}">${r.isCorrect ? '✓' : '✗'}</span>`;
+    list.appendChild(row);
+  });
+}
+
+function goHome() {
+  window.location.href = 'index.html';
+}
+</script>
+</body>
+</html>
